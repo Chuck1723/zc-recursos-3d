@@ -1,0 +1,121 @@
+{
+ "title": {
+  "type": "text",
+  "label": "Título",
+  "value": "Meta de Subs",
+  "group": "Textos"
+ },
+ "doneText": {
+  "type": "text",
+  "label": "Texto al completar",
+  "value": "¡Meta cumplida!",
+  "group": "Textos"
+ },
+ "goal": {
+  "type": "number",
+  "label": "Meta de subs",
+  "value": 5,
+  "group": "Meta"
+ },
+ "maxCandles": {
+  "type": "number",
+  "label": "Máximo de velas",
+  "value": 10,
+  "group": "Meta"
+ },
+ "source": {
+  "type": "dropdown",
+  "label": "Contar",
+  "value": "session",
+  "options": {
+   "goal": "Meta de StreamElements",
+   "session": "Esta transmisión",
+   "week": "Esta semana",
+   "month": "Este mes",
+   "total": "Total"
+  },
+  "group": "Meta"
+ },
+ "offset": {
+  "type": "number",
+  "label": "Ajuste manual (+/-)",
+  "value": 0,
+  "group": "Meta"
+ },
+ "flameColor": {
+  "type": "colorpicker",
+  "label": "Color de la llama",
+  "value": "#38ff8a",
+  "group": "Colores"
+ },
+ "doneColor": {
+  "type": "colorpicker",
+  "label": "Llama al completar",
+  "value": "#7dffb0",
+  "group": "Colores"
+ },
+ "placaUrl": {
+  "type": "image-input",
+  "label": "Placa",
+  "value": "",
+  "group": "Imágenes"
+ },
+ "velaUrl": {
+  "type": "image-input",
+  "label": "Vela",
+  "value": "",
+  "group": "Imágenes"
+ },
+ "wickX": {
+  "type": "number",
+  "label": "Mecha X (0-1)",
+  "value": 0.457,
+  "group": "Imágenes"
+ },
+ "wickY": {
+  "type": "number",
+  "label": "Mecha Y (0-1)",
+  "value": 0.004,
+  "group": "Imágenes"
+ },
+ "testAdd": {
+  "type": "button",
+  "label": "Probar: +1 vela",
+  "value": "add",
+  "group": "Pruebas"
+ },
+ "testReset": {
+  "type": "button",
+  "label": "Probar: reiniciar",
+  "value": "reset",
+  "group": "Pruebas"
+ },
+ "idleColor": {
+  "type": "colorpicker",
+  "label": "Llama de velas apagadas",
+  "value": "#e9fff1",
+  "group": "Colores"
+ },
+ "alwaysOn": {
+  "type": "dropdown",
+  "label": "Siempre visible",
+  "value": "no",
+  "options": {
+   "no": "No (aparece cada X minutos)",
+   "yes": "Sí"
+  },
+  "group": "Aparición"
+ },
+ "showEvery": {
+  "type": "number",
+  "label": "Aparecer cada (minutos)",
+  "value": 6,
+  "group": "Aparición"
+ },
+ "showFor": {
+  "type": "number",
+  "label": "Se queda (segundos)",
+  "value": 25,
+  "group": "Aparición"
+ }
+}

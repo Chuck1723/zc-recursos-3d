@@ -1,0 +1,118 @@
+{
+ "lblFollow": {
+  "type": "text",
+  "label": "Texto seguidor",
+  "value": "Último seguidor",
+  "group": "Textos"
+ },
+ "lblSub": {
+  "type": "text",
+  "label": "Texto sub",
+  "value": "Última suscripción",
+  "group": "Textos"
+ },
+ "lblTip": {
+  "type": "text",
+  "label": "Texto donación",
+  "value": "Última donación",
+  "group": "Textos"
+ },
+ "lblBits": {
+  "type": "text",
+  "label": "Texto bits",
+  "value": "Últimos bits",
+  "group": "Textos"
+ },
+ "barraUrl": {
+  "type": "image-input",
+  "label": "Barra",
+  "value": "",
+  "group": "Imágenes"
+ },
+ "plumaUrl": {
+  "type": "image-input",
+  "label": "Ícono seguidor",
+  "value": "",
+  "group": "Imágenes"
+ },
+ "estrellaUrl": {
+  "type": "image-input",
+  "label": "Ícono sub",
+  "value": "",
+  "group": "Imágenes"
+ },
+ "monedaUrl": {
+  "type": "image-input",
+  "label": "Ícono donación",
+  "value": "",
+  "group": "Imágenes"
+ },
+ "gemaUrl": {
+  "type": "image-input",
+  "label": "Ícono bits",
+  "value": "",
+  "group": "Imágenes"
+ },
+ "panelsJson": {
+  "type": "text",
+  "label": "Paneles (avanzado)",
+  "value": "",
+  "group": "Imágenes"
+ },
+ "testAll": {
+  "type": "button",
+  "label": "Probar: llenar la barra",
+  "value": "test",
+  "group": "Pruebas"
+ },
+ "flameColor": {
+  "type": "colorpicker",
+  "label": "Llama de las velas",
+  "value": "#5dff9e",
+  "group": "Colores"
+ },
+ "candleL": {
+  "type": "text",
+  "label": "Vela izquierda (x,y 0-1)",
+  "value": "0.032,0.625",
+  "group": "Imágenes"
+ },
+ "candleR": {
+  "type": "text",
+  "label": "Vela derecha (x,y 0-1)",
+  "value": "0.929,0.625",
+  "group": "Imágenes"
+ },
+ "alwaysOn": {
+  "type": "dropdown",
+  "label": "Siempre visible",
+  "value": "no",
+  "options": {
+   "no": "No (aparece cada X minutos)",
+   "yes": "Sí"
+  },
+  "group": "Aparición"
+ },
+ "showEvery": {
+  "type": "number",
+  "label": "Aparecer cada (minutos)",
+  "value": 6,
+  "group": "Aparición"
+ },
+ "showFor": {
+  "type": "number",
+  "label": "Se queda (segundos)",
+  "value": 25,
+  "group": "Aparición"
+ },
+ "showOn": {
+  "type": "dropdown",
+  "label": "También aparecer cuando llegue",
+  "value": "sub",
+  "options": {
+   "sub": "Solo una sub",
+   "all": "Cualquier evento"
+  },
+  "group": "Aparición"
+ }
+}
