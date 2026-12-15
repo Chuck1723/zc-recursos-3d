@@ -432,7 +432,7 @@ function run(c, t, dt, tip, dir) {
       const ex = lerp(tip.x, st.end.x, head), ey = lerp(tip.y, st.end.y, head);
       if (life > 0) {
         if (isA) {
-          if (u >= st.nt) { st.nt = u + 0.06; st.pts = bolt(tip.x, tip.y, st.end.x, st.end.y, 0.28, 7); st.br = [];
+          if (u >= st.nt) { st.nt = u + 0.06; st.pts = bolt(tip.x, tip.y, st.end.x, st.end.y, 0.19, 7); st.br = [];
             for (let b = 0; b < 4; b++) { const i = (rnd(0.2, 0.8) * st.pts.length) | 0, p = st.pts[i], a = Math.atan2(dir.y, dir.x) + rnd(-0.9, 0.9), L = rnd(120, 320) * S(); st.br.push(bolt(p[0], p[1], p[0] + Math.cos(a) * L, p[1] + Math.sin(a) * L, 0.25, 4)); } }
           const cut = Math.max(2, Math.floor(st.pts.length * head));
           strokePts(st.pts.slice(0, cut), [[60, glow, 0.14], [22, glow, 0.5], [7, '#eafff0', 1]], life);
