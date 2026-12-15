@@ -394,6 +394,33 @@ def subhechizo():
     place(x, shimmer(1.2, 40, 4000, 12000, 0.14, rise=True), 9.0)   # se deshace en chispas
     return finish('alerta_sub_hechizo', x)
 
+
+def brass(freqs, d, g=0.3):
+    t = T(d); s = np.zeros_like(t)
+    for f in freqs:
+        for det in (-0.004, 0.003):
+            ph = 2 * np.pi * f * (1 + det) * t + 0.002 * f * np.sin(2 * np.pi * 5 * t)
+            s += sum(np.sin(ph * h) * (1 / h) ** 0.8 for h in range(1, 10))
+    e = np.minimum(1, t / 0.06) * np.minimum(1, (d - t) / 0.3)
+    return lp(s, 1800 + 0 * t[0]) * e * g / len(freqs)
+
+def raidescobas():
+    x = buf(11.5)
+    place(x, whoosh(5, 300, 600, 0.35, q=0.9), 0.3)                       # viento
+    for i in range(7):                                                   # pasadas de escobas
+        t0 = 0.9 + i * 0.35 + rng.uniform(0, 0.15); place(x, whoosh(1.4, 400, 2200, 0.55, q=0.35), t0); place(x, whoosh(1.0, 2200, 500, 0.45, q=0.35), t0 + 1.1)
+    f0 = 1.6                                                             # fanfarria
+    for (dt, notes, d) in [(0, [note(55), note(62)], 0.35), (0.38, [note(55), note(62)], 0.18), (0.6, [note(60), note(67)], 0.5), (1.15, [note(62), note(69), note(74)], 1.5)]:
+        place(x, brass(notes, d, 0.5), f0 + dt)
+    place(x, sweep(0.8, 70, 35, 0.8) * env_ad(int(0.8 * SR), 0.004, 0.35), f0 + 1.15)
+    for ft in (5.9, 6.5, 7.1, 7.7):                                      # fuegos artificiales
+        place(x, sweep(0.6, 600, 2400, 0.12) * np.linspace(0, 1, int(0.6 * SR)), ft - 0.6)
+        place(x, lp(rng.standard_normal(int(0.5 * SR)), 900) * env_ad(int(0.5 * SR), 0.002, 0.12) * 3, ft)
+        place(x, crackle(1.6, 90, 0.6), ft + 0.25)
+    place(x, pad([note(50), note(57), note(62), note(66), note(69)], 4.5, 0.5, att=0.1, rel=2), 5.9)
+    place(x, shimmer(4, 80, 3000, 10000, 0.13), 5.9)
+    return finish('alerta_raid_escobas', x, mix=0.3)
+
 if __name__ == '__main__':
     import sys
     sel = sys.argv[1:] or ['lumos','nox','leviosa','incendio','expelliarmus','patronus','follow','sub','tip','bits','raid','protego','accio','petrificus','bombarda','serpensortia','riddikulus','avada']
