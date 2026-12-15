@@ -35,6 +35,48 @@
   "value": "Expecto Patronum",
   "group": "Hechizos · Recompensas"
  },
+ "rwProtego": {
+  "type": "text",
+  "label": "Nombre de la recompensa para Protego",
+  "value": "Protego",
+  "group": "Hechizos · Recompensas"
+ },
+ "rwAccio": {
+  "type": "text",
+  "label": "Nombre de la recompensa para Accio",
+  "value": "Accio",
+  "group": "Hechizos · Recompensas"
+ },
+ "rwPetrificus": {
+  "type": "text",
+  "label": "Nombre de la recompensa para Petrificus Totalus",
+  "value": "Petrificus Totalus",
+  "group": "Hechizos · Recompensas"
+ },
+ "rwBombarda": {
+  "type": "text",
+  "label": "Nombre de la recompensa para Bombarda",
+  "value": "Bombarda",
+  "group": "Hechizos · Recompensas"
+ },
+ "rwSerpensortia": {
+  "type": "text",
+  "label": "Nombre de la recompensa para Serpensortia",
+  "value": "Serpensortia",
+  "group": "Hechizos · Recompensas"
+ },
+ "rwRiddikulus": {
+  "type": "text",
+  "label": "Nombre de la recompensa para Riddikulus",
+  "value": "Riddikulus",
+  "group": "Hechizos · Recompensas"
+ },
+ "rwAvada": {
+  "type": "text",
+  "label": "Nombre de la recompensa para Avada Kedavra",
+  "value": "Avada Kedavra",
+  "group": "Hechizos · Recompensas"
+ },
  "cmdOn": {
   "type": "dropdown",
   "label": "Comando de chat !hechizo <nombre>",
@@ -60,6 +102,36 @@
    "yes": "Sí, todos"
   },
   "group": "Hechizos · Recompensas"
+ },
+ "cine": {
+  "type": "dropdown",
+  "label": "Barras de cine",
+  "value": "yes",
+  "options": {
+   "yes": "Sí",
+   "no": "No"
+  },
+  "group": "Hechizos · Cine"
+ },
+ "slowmo": {
+  "type": "dropdown",
+  "label": "Cámara lenta al lanzar",
+  "value": "yes",
+  "options": {
+   "yes": "Sí",
+   "no": "No"
+  },
+  "group": "Hechizos · Cine"
+ },
+ "flares": {
+  "type": "dropdown",
+  "label": "Destello de lente y flash",
+  "value": "yes",
+  "options": {
+   "yes": "Sí",
+   "no": "No"
+  },
+  "group": "Hechizos · Cine"
  },
  "side": {
   "type": "dropdown",
@@ -105,6 +177,25 @@
   "value": "{user} lanzó el hechizo",
   "group": "Hechizos · Apariencia"
  },
+ "patronusAnimal": {
+  "type": "dropdown",
+  "label": "Animal del Patronus",
+  "value": "ciervo",
+  "options": {
+   "ciervo": "Ciervo",
+   "serpiente": "Serpiente"
+  },
+  "group": "Hechizos · Apariencia"
+ },
+ "patronusSize": {
+  "type": "slider",
+  "label": "Tamaño del Patronus",
+  "value": 1.25,
+  "min": 0.6,
+  "max": 2,
+  "step": 0.05,
+  "group": "Hechizos · Apariencia"
+ },
  "lumosColor": {
   "type": "colorpicker",
   "label": "Color de Lumos",
@@ -141,6 +232,48 @@
   "value": "#9fd4ff",
   "group": "Hechizos · Apariencia"
  },
+ "protegoColor": {
+  "type": "colorpicker",
+  "label": "Color de Protego",
+  "value": "#8fe3ff",
+  "group": "Hechizos · Apariencia"
+ },
+ "accioColor": {
+  "type": "colorpicker",
+  "label": "Color de Accio",
+  "value": "#ffe08a",
+  "group": "Hechizos · Apariencia"
+ },
+ "petrificusColor": {
+  "type": "colorpicker",
+  "label": "Color de Petrificus Totalus",
+  "value": "#cfe6ff",
+  "group": "Hechizos · Apariencia"
+ },
+ "bombardaColor": {
+  "type": "colorpicker",
+  "label": "Color de Bombarda",
+  "value": "#ff8a2a",
+  "group": "Hechizos · Apariencia"
+ },
+ "serpensortiaColor": {
+  "type": "colorpicker",
+  "label": "Color de Serpensortia",
+  "value": "#3dff7a",
+  "group": "Hechizos · Apariencia"
+ },
+ "riddikulusColor": {
+  "type": "colorpicker",
+  "label": "Color de Riddikulus",
+  "value": "#ff7ad9",
+  "group": "Hechizos · Apariencia"
+ },
+ "avadaColor": {
+  "type": "colorpicker",
+  "label": "Color de Avada Kedavra",
+  "value": "#3dff6e",
+  "group": "Hechizos · Apariencia"
+ },
  "incendioStyle": {
   "type": "dropdown",
   "label": "Fuego de Incendio",
@@ -175,10 +308,16 @@
   "value": "",
   "group": "Hechizos · Apariencia"
  },
+ "bookUrl": {
+  "type": "text",
+  "label": "Modelo del objeto de Accio (.glb, opcional)",
+  "value": "",
+  "group": "Hechizos · Apariencia"
+ },
  "volume": {
   "type": "slider",
   "label": "Volumen",
-  "value": 60,
+  "value": 70,
   "min": 0,
   "max": 100,
   "step": 1,
@@ -220,6 +359,48 @@
   "value": "",
   "group": "Hechizos · Sonidos"
  },
+ "protegoSound": {
+  "type": "sound-input",
+  "label": "Sonido de Protego",
+  "value": "",
+  "group": "Hechizos · Sonidos"
+ },
+ "accioSound": {
+  "type": "sound-input",
+  "label": "Sonido de Accio",
+  "value": "",
+  "group": "Hechizos · Sonidos"
+ },
+ "petrificusSound": {
+  "type": "sound-input",
+  "label": "Sonido de Petrificus Totalus",
+  "value": "",
+  "group": "Hechizos · Sonidos"
+ },
+ "bombardaSound": {
+  "type": "sound-input",
+  "label": "Sonido de Bombarda",
+  "value": "",
+  "group": "Hechizos · Sonidos"
+ },
+ "serpensortiaSound": {
+  "type": "sound-input",
+  "label": "Sonido de Serpensortia",
+  "value": "",
+  "group": "Hechizos · Sonidos"
+ },
+ "riddikulusSound": {
+  "type": "sound-input",
+  "label": "Sonido de Riddikulus",
+  "value": "",
+  "group": "Hechizos · Sonidos"
+ },
+ "avadaSound": {
+  "type": "sound-input",
+  "label": "Sonido de Avada Kedavra",
+  "value": "",
+  "group": "Hechizos · Sonidos"
+ },
  "test_lumos": {
   "type": "button",
   "label": "Probar LUMOS",
@@ -256,6 +437,48 @@
   "value": "patronus",
   "group": "Hechizos · Pruebas"
  },
+ "test_protego": {
+  "type": "button",
+  "label": "Probar PROTEGO",
+  "value": "protego",
+  "group": "Hechizos · Pruebas"
+ },
+ "test_accio": {
+  "type": "button",
+  "label": "Probar ACCIO",
+  "value": "accio",
+  "group": "Hechizos · Pruebas"
+ },
+ "test_petrificus": {
+  "type": "button",
+  "label": "Probar PETRIFICUS TOTALUS",
+  "value": "petrificus",
+  "group": "Hechizos · Pruebas"
+ },
+ "test_bombarda": {
+  "type": "button",
+  "label": "Probar BOMBARDA",
+  "value": "bombarda",
+  "group": "Hechizos · Pruebas"
+ },
+ "test_serpensortia": {
+  "type": "button",
+  "label": "Probar SERPENSORTIA",
+  "value": "serpensortia",
+  "group": "Hechizos · Pruebas"
+ },
+ "test_riddikulus": {
+  "type": "button",
+  "label": "Probar RIDDIKULUS",
+  "value": "riddikulus",
+  "group": "Hechizos · Pruebas"
+ },
+ "test_avada": {
+  "type": "button",
+  "label": "Probar AVADA KEDAVRA",
+  "value": "avada",
+  "group": "Hechizos · Pruebas"
+ },
  "editorDemo": {
   "type": "dropdown",
   "label": "Demo al abrir el editor",
@@ -276,7 +499,14 @@
    "expelliarmus": "Expelliarmus",
    "leviosa": "Wingardium Leviosa",
    "incendio": "Incendio",
-   "patronus": "Expecto Patronum"
+   "patronus": "Expecto Patronum",
+   "protego": "Protego",
+   "accio": "Accio",
+   "petrificus": "Petrificus Totalus",
+   "bombarda": "Bombarda",
+   "serpensortia": "Serpensortia",
+   "riddikulus": "Riddikulus",
+   "avada": "Avada Kedavra"
   },
   "group": "Hechizos · Pruebas"
  }

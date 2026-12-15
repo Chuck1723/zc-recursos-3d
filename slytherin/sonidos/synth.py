@@ -134,7 +134,7 @@ def expelliarmus(tc=1.25):
     return finish('expelliarmus', x, mix=0.25)
 
 def patronus(tc=1.75):
-    x = buf(8.5)
+    x = buf(9.5)
     place(x, whoosh(0.8, 300, 1500, 0.35), 0.05)
     place(x, whoosh(0.8, 500, 2500, 0.45), 0.95)    # círculo
     place(x, whoosh(0.6, 1200, 9000, 0.7), tc - 0.3)
@@ -142,6 +142,14 @@ def patronus(tc=1.75):
     place(x, pad([note(50), note(57), note(62), note(66), note(69)], 5.8, 0.6, vib=5.5, att=0.5, rel=2.5), tc)
     place(x, shimmer(5.5, 90, 3000, 11000, 0.14), tc)
     place(x, whoosh(4.5, 300, 900, 0.25, q=0.8), tc + 0.3)   # aire del vuelo
+    # galope etéreo del ciervo
+    per = 2 * np.pi / 9.5; t0 = tc + 0.5
+    while t0 < tc + 5.6:
+        for off in (0, 0.07, 0.3, 0.37):
+            th = lp(rng.standard_normal(int(0.12 * SR)), 260) * env_ad(int(0.12 * SR), 0.003, 0.03) * 1.6
+            place(x, th, t0 + off, 0.5 * (1 - (t0 - tc) / 7))
+            place(x, bell(rng.choice([note(86), note(90), note(93)]), 0.4, 0.12, 0.6), t0 + off)
+        t0 += per
     return finish('patronus', x, mix=0.4)
 
 # ---------------- alertas ----------------
@@ -188,4 +196,94 @@ def raid():
     place(x, shimmer(3, 60, 2500, 9000, 0.14), 1.1)
     return finish('alerta_raid', x, mix=0.35)
 
-for f in [lumos, nox, leviosa, incendio, expelliarmus, patronus, follow, sub, tip, bits, raid]: f()
+
+
+def protego(tc=1.15):
+    x = buf(6.5)
+    place(x, whoosh(0.8, 300, 1500, 0.35), 0.05)
+    place(x, sweep(0.6, 120, 600, 0.3) * np.linspace(0, 1, int(0.6 * SR)), tc - 0.5)
+    t = T(4.8); hum = (np.sin(2 * np.pi * 110 * t) + 0.5 * np.sin(2 * np.pi * 220.7 * t) + 0.3 * np.sin(2 * np.pi * 331 * t)) * (0.6 + 0.4 * np.sin(2 * np.pi * 3 * t))
+    place(x, lp(hum, 900) * np.minimum(1, t / 0.15) * np.minimum(1, (4.8 - t) / 1.2) * 0.35, tc)
+    for i, m in enumerate([76, 83, 88]): place(x, bell(note(m), 2.5, 0.5, 0.9), tc + i * 0.03)
+    tt = 0.45
+    while tt < 4.4:
+        place(x, hp(rng.standard_normal(int(0.06 * SR)), 1500) * env_ad(int(0.06 * SR), 0.001, 0.015), tc + tt, 0.6)  # impacto
+        place(x, bell(rng.uniform(900, 1500), 1.2, 0.4, 0.8), tc + tt)
+        tt += rng.uniform(0.45, 0.75)
+    return finish('protego', x)
+
+def accio(tc=1.1):
+    x = buf(6.0)
+    place(x, whoosh(0.8, 300, 1500, 0.35), 0.05)
+    place(x, whoosh(0.4, 700, 3500, 0.55), tc - 0.2)
+    place(x, whoosh(1.2, 300, 3000, 0.7, q=0.4), tc + 0.05)      # objeto que viene volando
+    for i, m in enumerate([79, 83, 86]): place(x, bell(note(m), 1.5, 0.35), tc + i * 0.05)
+    place(x, lp(rng.standard_normal(int(0.3 * SR)), 400) * env_ad(int(0.3 * SR), 0.002, 0.07) * 2.5, tc + 1.25)  # atrapado
+    for i, m in enumerate([84, 88, 91, 96]): place(x, bell(note(m), 2.2, 0.45), tc + 1.25 + i * 0.05)
+    place(x, shimmer(2.5, 40, 3000, 9000, 0.14), tc + 1.3)
+    return finish('accio', x)
+
+def petrificus(tc=1.2):
+    x = buf(7.0)
+    place(x, whoosh(0.8, 300, 1500, 0.35), 0.05)
+    place(x, sweep(0.3, 3000, 600, 0.5, 'saw') * env_ad(int(0.3 * SR), 0.001, 0.1), tc)
+    place(x, hp(rng.standard_normal(int(0.2 * SR)), 2000) * env_ad(int(0.2 * SR), 0.001, 0.04), tc, 0.8)
+    for i in range(26):  # crujidos de piedra que avanzan
+        n = int(rng.uniform(0.03, 0.12) * SR); c = bp(rng.standard_normal(n), 300, 2500) * env_ad(n, 0.002, 0.03)
+        place(x, c, tc + 0.3 + i * 0.06 + rng.uniform(0, 0.04), rng.uniform(0.4, 1.0))
+    place(x, lp(rng.standard_normal(int(1.6 * SR)), 250) * np.sin(np.pi * np.linspace(0, 1, int(1.6 * SR))) * 1.2, tc + 0.3)
+    place(x, pad([note(45), note(52), note(56)], 3, 0.25, att=0.5, rel=1.5), tc + 0.4)
+    for i in range(30):
+        n = int(0.05 * SR); place(x, bp(rng.standard_normal(n), 500, 3000) * env_ad(n, 0.002, 0.02), 4.9 + rng.uniform(0, 1.2), rng.uniform(0.2, 0.6))
+    return finish('petrificus', x, mix=0.25)
+
+def bombarda(tc=1.25):
+    x = buf(6.5)
+    place(x, whoosh(0.8, 300, 1500, 0.35), 0.05)
+    place(x, sweep(0.5, 300, 1600, 0.25, 'saw') * np.linspace(0, 1, int(0.5 * SR)), tc - 0.5)
+    place(x, whoosh(0.45, 800, 300, 0.6), tc)                  # proyectil
+    b = tc + 0.45; n = int(2.5 * SR)
+    place(x, lp(rng.standard_normal(n), 700, 3) * env_ad(n, 0.003, 0.5) * 4, b)
+    place(x, sweep(1.4, 70, 28, 1.2) * env_ad(int(1.4 * SR), 0.003, 0.5), b)
+    place(x, hp(rng.standard_normal(int(0.15 * SR)), 1000) * env_ad(int(0.15 * SR), 0.001, 0.03) * 1.5, b)
+    place(x, crackle(2.0, 40, 0.5), b + 0.2)
+    for i in range(18): place(x, bp(rng.standard_normal(int(0.05 * SR)), 1500, 5000) * env_ad(int(0.05 * SR), 0.001, 0.02), b + 0.8 + rng.uniform(0, 1.0), 0.3)  # escombros
+    return finish('bombarda', x, mix=0.3)
+
+def serpensortia(tc=1.3):
+    x = buf(8.0)
+    place(x, whoosh(0.8, 300, 1500, 0.35), 0.05)
+    place(x, whoosh(0.4, 2500, 400, 0.7), tc)
+    place(x, lp(rng.standard_normal(int(0.3 * SR)), 300) * env_ad(int(0.3 * SR), 0.002, 0.06) * 2, tc + 0.6)  # cae al suelo
+    n = int(3.0 * SR); sl = bp(rng.standard_normal(n), 1500, 6000) * (0.4 + 0.6 * np.abs(np.sin(2 * np.pi * 1.3 * T(3.0)))) * np.minimum(1, T(3.0) / 0.3) * 0.35
+    place(x, sl, tc + 0.6)                                       # se arrastra
+    n = int(1.6 * SR); hiss = hp(rng.standard_normal(n), 4000) * env_ad(n, 0.15, 0.6) * 0.9
+    place(x, hiss, tc + 4.0)
+    place(x, pad([note(50), note(53), note(57)], 3.5, 0.25, att=0.8, rel=1.5), tc)
+    return finish('serpensortia', x, mix=0.25)
+
+def riddikulus(tc=1.2):
+    x = buf(6.0)
+    place(x, whoosh(0.8, 300, 1500, 0.35), 0.05)
+    place(x, lp(rng.standard_normal(int(0.08 * SR)), 2500) * env_ad(int(0.08 * SR), 0.001, 0.02) * 3, tc)        # pop
+    t = T(0.6); boing = np.sin(2 * np.pi * np.cumsum(220 + 160 * np.sin(2 * np.pi * 9 * t) * np.exp(-t * 4)) / SR) * np.exp(-t * 4)
+    place(x, boing, tc + 0.05, 0.6)
+    t = T(0.7); f = np.where(t < 0.5, 520 + 180 * t, 610); horn = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * 0.3; place(x, lp(horn, 2500) * np.minimum(1, t / 0.02) * np.minimum(1, (0.7 - t) / 0.08), tc + 0.25)
+    for i, m in enumerate([72, 76, 79, 84, 79, 84]): place(x, bell(note(m), 0.8, 0.45, 0.8), tc + 0.3 + i * 0.11)
+    place(x, shimmer(2.5, 50, 2000, 8000, 0.15), tc + 0.2)
+    return finish('riddikulus', x)
+
+def avada(tc=1.32):
+    x = buf(6.5)
+    place(x, whoosh(0.8, 300, 1500, 0.35), 0.05)
+    place(x, sweep(0.6, 80, 600, 0.3, 'saw') * np.linspace(0, 1, int(0.6 * SR)) ** 2, tc - 0.6)
+    place(x, hp(rng.standard_normal(int(0.4 * SR)), 600) * env_ad(int(0.4 * SR), 0.001, 0.08) * 2.5, tc)        # trueno
+    n = int(3.0 * SR); place(x, lp(rng.standard_normal(n), 300, 3) * env_ad(n, 0.01, 0.9) * 3, tc + 0.05)       # retumbe
+    t = T(1.5); siz = hp(rng.standard_normal(len(t)), 2500) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 23 * t))) * np.exp(-t / 0.5) * 0.4; place(x, siz, tc)
+    place(x, pad([note(40), note(47), note(51)], 3.2, 0.4, vib=3, att=0.05, rel=2.2), tc)
+    return finish('avada', x, mix=0.35)
+
+if __name__ == '__main__':
+    import sys
+    sel = sys.argv[1:] or ['lumos','nox','leviosa','incendio','expelliarmus','patronus','follow','sub','tip','bits','raid','protego','accio','petrificus','bombarda','serpensortia','riddikulus','avada']
+    for n in sel: globals()[n]()
