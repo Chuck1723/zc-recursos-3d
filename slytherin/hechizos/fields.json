@@ -146,6 +146,31 @@
   "step": 0.05,
   "group": "Alertas · General"
  },
+ "broomSize": {
+  "type": "slider",
+  "label": "Tamaño de los magos en escoba (raid)",
+  "value": 1,
+  "min": 0.5,
+  "max": 1.8,
+  "step": 0.05,
+  "group": "Alertas · General"
+ },
+ "broomFlip": {
+  "type": "dropdown",
+  "label": "Voltear dirección de las escobas",
+  "value": "no",
+  "options": {
+   "no": "No",
+   "yes": "Sí"
+  },
+  "group": "Alertas · General"
+ },
+ "raidGlow": {
+  "type": "colorpicker",
+  "label": "Color raid",
+  "value": "#7dffb8",
+  "group": "Alertas · General"
+ },
  "hatSize": {
   "type": "slider",
   "label": "Tamaño del sombrero",
