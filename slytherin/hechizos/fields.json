@@ -1,4 +1,313 @@
 {
+ "al_follow": {
+  "type": "dropdown",
+  "label": "Alerta de Follow (sombrero)",
+  "value": "yes",
+  "options": {
+   "yes": "Activada",
+   "no": "Desactivada"
+  },
+  "group": "Alertas · General"
+ },
+ "al_sub": {
+  "type": "dropdown",
+  "label": "Alerta de Sub",
+  "value": "yes",
+  "options": {
+   "yes": "Activada",
+   "no": "Desactivada"
+  },
+  "group": "Alertas · General"
+ },
+ "al_raid": {
+  "type": "dropdown",
+  "label": "Alerta de Raid (espectros)",
+  "value": "yes",
+  "options": {
+   "yes": "Activada",
+   "no": "Desactivada"
+  },
+  "group": "Alertas · General"
+ },
+ "al_tip": {
+  "type": "dropdown",
+  "label": "Alerta de Donación",
+  "value": "yes",
+  "options": {
+   "yes": "Activada",
+   "no": "Desactivada"
+  },
+  "group": "Alertas · General"
+ },
+ "al_bits": {
+  "type": "dropdown",
+  "label": "Alerta de Bits",
+  "value": "yes",
+  "options": {
+   "yes": "Activada",
+   "no": "Desactivada"
+  },
+  "group": "Alertas · General"
+ },
+ "followHouse": {
+  "type": "dropdown",
+  "label": "Casa del sombrero",
+  "value": "random",
+  "options": {
+   "random": "Al azar",
+   "slytherin": "Siempre Slytherin",
+   "gryffindor": "Siempre Gryffindor",
+   "ravenclaw": "Siempre Ravenclaw",
+   "hufflepuff": "Siempre Hufflepuff"
+  },
+  "group": "Alertas · General"
+ },
+ "wSly": {
+  "type": "slider",
+  "label": "Probabilidad Slytherin (al azar)",
+  "value": 40,
+  "min": 0,
+  "max": 100,
+  "step": 1,
+  "group": "Alertas · General"
+ },
+ "wGry": {
+  "type": "slider",
+  "label": "Probabilidad Gryffindor (al azar)",
+  "value": 20,
+  "min": 0,
+  "max": 100,
+  "step": 1,
+  "group": "Alertas · General"
+ },
+ "wRav": {
+  "type": "slider",
+  "label": "Probabilidad Ravenclaw (al azar)",
+  "value": 20,
+  "min": 0,
+  "max": 100,
+  "step": 1,
+  "group": "Alertas · General"
+ },
+ "wHuf": {
+  "type": "slider",
+  "label": "Probabilidad Hufflepuff (al azar)",
+  "value": 20,
+  "min": 0,
+  "max": 100,
+  "step": 1,
+  "group": "Alertas · General"
+ },
+ "followLabel": {
+  "type": "text",
+  "label": "Título follow",
+  "value": "NUEVO SEGUIDOR",
+  "group": "Alertas · General"
+ },
+ "subLabel": {
+  "type": "text",
+  "label": "Título sub",
+  "value": "NUEVA SUSCRIPCIÓN",
+  "group": "Alertas · General"
+ },
+ "raidLabel": {
+  "type": "text",
+  "label": "Título raid",
+  "value": "¡RAID!",
+  "group": "Alertas · General"
+ },
+ "tipLabel": {
+  "type": "text",
+  "label": "Título donación",
+  "value": "¡DONACIÓN!",
+  "group": "Alertas · General"
+ },
+ "bitsLabel": {
+  "type": "text",
+  "label": "Título bits",
+  "value": "¡BITS!",
+  "group": "Alertas · General"
+ },
+ "cardSize": {
+  "type": "slider",
+  "label": "Tamaño de la tarjeta de texto",
+  "value": 1,
+  "min": 0.6,
+  "max": 1.5,
+  "step": 0.05,
+  "group": "Alertas · General"
+ },
+ "hatSize": {
+  "type": "slider",
+  "label": "Tamaño del sombrero",
+  "value": 1,
+  "min": 0.5,
+  "max": 1.6,
+  "step": 0.05,
+  "group": "Alertas · General"
+ },
+ "snakeScale": {
+  "type": "slider",
+  "label": "Tamaño de la serpiente (sub)",
+  "value": 1,
+  "min": 0.5,
+  "max": 1.6,
+  "step": 0.05,
+  "group": "Alertas · General"
+ },
+ "potionSize": {
+  "type": "slider",
+  "label": "Tamaño de la poción",
+  "value": 1,
+  "min": 0.5,
+  "max": 1.6,
+  "step": 0.05,
+  "group": "Alertas · General"
+ },
+ "ballSize": {
+  "type": "slider",
+  "label": "Tamaño de la bola de cristal",
+  "value": 1,
+  "min": 0.5,
+  "max": 1.6,
+  "step": 0.05,
+  "group": "Alertas · General"
+ },
+ "subGlow": {
+  "type": "colorpicker",
+  "label": "Color sub",
+  "value": "#38ff8a",
+  "group": "Alertas · General"
+ },
+ "tipGlow": {
+  "type": "colorpicker",
+  "label": "Color donación",
+  "value": "#ffd36b",
+  "group": "Alertas · General"
+ },
+ "bitsGlow": {
+  "type": "colorpicker",
+  "label": "Color bits",
+  "value": "#9fffd0",
+  "group": "Alertas · General"
+ },
+ "followSound2": {
+  "type": "sound-input",
+  "label": "Sonido Follow",
+  "value": "",
+  "group": "Alertas · Sonidos"
+ },
+ "followVol": {
+  "type": "slider",
+  "label": "Volumen Follow",
+  "value": 70,
+  "min": 0,
+  "max": 100,
+  "step": 1,
+  "group": "Alertas · Sonidos"
+ },
+ "subSound2": {
+  "type": "sound-input",
+  "label": "Sonido Sub",
+  "value": "",
+  "group": "Alertas · Sonidos"
+ },
+ "subVol": {
+  "type": "slider",
+  "label": "Volumen Sub",
+  "value": 70,
+  "min": 0,
+  "max": 100,
+  "step": 1,
+  "group": "Alertas · Sonidos"
+ },
+ "raidSound2": {
+  "type": "sound-input",
+  "label": "Sonido Raid",
+  "value": "",
+  "group": "Alertas · Sonidos"
+ },
+ "raidVol": {
+  "type": "slider",
+  "label": "Volumen Raid",
+  "value": 70,
+  "min": 0,
+  "max": 100,
+  "step": 1,
+  "group": "Alertas · Sonidos"
+ },
+ "tipSound2": {
+  "type": "sound-input",
+  "label": "Sonido Donación",
+  "value": "",
+  "group": "Alertas · Sonidos"
+ },
+ "tipVol": {
+  "type": "slider",
+  "label": "Volumen Donación",
+  "value": 70,
+  "min": 0,
+  "max": 100,
+  "step": 1,
+  "group": "Alertas · Sonidos"
+ },
+ "bitsSound2": {
+  "type": "sound-input",
+  "label": "Sonido Bits",
+  "value": "",
+  "group": "Alertas · Sonidos"
+ },
+ "bitsVol": {
+  "type": "slider",
+  "label": "Volumen Bits",
+  "value": 70,
+  "min": 0,
+  "max": 100,
+  "step": 1,
+  "group": "Alertas · Sonidos"
+ },
+ "atest_follow": {
+  "type": "button",
+  "label": "Probar FOLLOW",
+  "value": "follow",
+  "group": "Alertas · Pruebas"
+ },
+ "atest_sub": {
+  "type": "button",
+  "label": "Probar SUB",
+  "value": "sub",
+  "group": "Alertas · Pruebas"
+ },
+ "atest_resub": {
+  "type": "button",
+  "label": "Probar RESUB (14 meses)",
+  "value": "resub",
+  "group": "Alertas · Pruebas"
+ },
+ "atest_gift": {
+  "type": "button",
+  "label": "Probar 5 SUBS REGALADAS",
+  "value": "gift",
+  "group": "Alertas · Pruebas"
+ },
+ "atest_raid": {
+  "type": "button",
+  "label": "Probar RAID",
+  "value": "raid",
+  "group": "Alertas · Pruebas"
+ },
+ "atest_tip": {
+  "type": "button",
+  "label": "Probar DONACIÓN",
+  "value": "tip",
+  "group": "Alertas · Pruebas"
+ },
+ "atest_bits": {
+  "type": "button",
+  "label": "Probar BITS",
+  "value": "bits",
+  "group": "Alertas · Pruebas"
+ },
  "rwLumos": {
   "type": "text",
   "label": "Nombre de la recompensa para Lumos",
