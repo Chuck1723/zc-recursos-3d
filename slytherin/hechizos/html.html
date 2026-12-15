@@ -923,7 +923,7 @@ function runAlert(c, t, dt) {
       vignette(0.3 * sm(seg(t, 0, 0.7)) * out, '2,6,16');
       // estrellas titilando
       if (Math.random() < 0.5 * out) emit({ x: rnd(0, W), y: rnd(H * 0.08, H * 0.6), max: rnd(0.6, 1.4), size: rnd(1.5, 3) * S(), color: '#eaf6ff', drag: 0, alpha: 0.7 });
-      if (!st.f) { st.f = []; for (let i = 0; i < 7; i++) { const row = Math.ceil(i / 2), side = i % 2 ? 1 : -1; st.f.push({ dx: row * 0.075, dy: i ? side * row * 0.055 : 0, z: i ? -1.5 - (row % 3) * 1.6 : 0.5, ph: rnd(0, 6), sz: i ? rnd(0.095, 0.115) : 0.15 }); } }
+      if (!st.f) { st.f = []; for (let i = 0; i < 7; i++) { const row = Math.ceil(i / 2), side = i % 2 ? 1 : -1; st.f.push({ dx: row * 0.075, dy: i ? side * row * 0.055 : 0, z: i ? -1.5 - (row % 3) * 1.6 : 0.5, ph: rnd(0, 6), sz: i ? rnd(0.12, 0.145) : 0.19 }); } }
       for (let i = 0; i < (M.riders || []).length; i++) {
         const g = M.riders[i], f = st.f[i]; if (!g) continue; if (i >= n) { g.visible = false; continue; }
         let x, y, z = f.z, rotY = flip, vis = 1, sz = f.sz;
