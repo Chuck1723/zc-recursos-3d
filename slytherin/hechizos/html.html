@@ -277,57 +277,64 @@ function strokePts(pts, layers, a = 1) {
 }
 
 // ---------------- patronus: ciervo de luz ----------------
-function stagBones(ph) {
-  // coordenadas locales (mira a +x, y hacia abajo); 1 unidad ≈ 1 px a 1080p antes de escalar
-  const bob = Math.sin(ph * 2) * 7, pitch = Math.sin(ph) * 0.07;
-  const R = (x, y) => [x * Math.cos(pitch) - y * Math.sin(pitch), x * Math.sin(pitch) + y * Math.cos(pitch) + bob];
-  const hip = R(-62, 0), sh = R(58, -6), neckTop = R(98, -78), head = R(104, -86), muzzle = R(146, -66);
-  const bones = [];
-  const B = (a, b, r0, r1, kind) => bones.push({ a, b, r0, r1, kind });
-  B(hip, sh, 36, 40, 'body'); B(R(-40, 14), R(40, 12), 30, 32, 'body');
-  B(R(48, -8), neckTop, 22, 13, 'neck'); B(head, muzzle, 15, 8, 'head');
-  B(R(98, -92), R(86, -112), 5, 3, 'ear'); B(R(-62, -6), R(-84, -22), 7, 3, 'tail');
-  // astas
-  const ab = [[R(102, -96), R(92, -142), R(70, -186)], [R(110, -96), R(122, -140), R(110, -188)]];
-  for (const [p0, p1, p2] of ab) { B(p0, p1, 4.5, 3.5, 'ant'); B(p1, p2, 3.5, 2, 'ant'); B(p1, [p1[0] - 22, p1[1] - 18], 2.8, 1.6, 'ant'); B([lerp(p1[0], p2[0], 0.5), lerp(p1[1], p2[1], 0.5)], [lerp(p1[0], p2[0], 0.5) + 18, lerp(p1[1], p2[1], 0.5) - 20], 2.5, 1.5, 'ant'); B([lerp(p0[0], p1[0], 0.5), lerp(p0[1], p1[1], 0.5)], [lerp(p0[0], p1[0], 0.5) + 20, lerp(p0[1], p1[1], 0.5) - 6], 2.5, 1.4, 'ant'); }
-  // patas: galope rotatorio
-  const legs = [[R(46, 18), 0, true], [R(36, 20), 0.18, true], [R(-52, 14), 0.52, false], [R(-60, 16), 0.68, false]];
-  for (const [top, off, front] of legs) {
-    const phi = ph + off * Math.PI * 2;
-    const th1 = 0.62 * Math.sin(phi) + (front ? 0.05 : -0.1);
-    const flex = Math.max(0, Math.sin(phi + 1.3));
-    const th2 = th1 + (front ? -1 : 1) * (0.15 + 1.25 * flex);
-    const l1 = front ? 50 : 56, l2 = front ? 56 : 58;
-    const knee = [top[0] + Math.sin(th1) * l1, top[1] + Math.cos(th1) * l1];
-    const hoof = [knee[0] + Math.sin(th2) * l2, knee[1] + Math.cos(th2) * l2];
-    B(top, knee, 13, 7, 'leg'); B(knee, hoof, 6.5, 4.5, 'leg');
-    bones.hooves = (bones.hooves || []).concat([hoof]);
+function smoothPath(g, pts, closed = true) {
+  const n = pts.length, P2 = (i) => pts[(i + n) % n];
+  g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 0; i < (closed ? n : n - 1); i++) { const p0 = P2(i - 1), p1 = P2(i), p2 = P2(i + 1), p3 = P2(i + 2);
+    g.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]); }
+  if (closed) g.closePath();
+}
+const STAG = {
+  torso: [[-92, -10], [-70, -24], [-20, -22], [30, -28], [58, -32], [80, -10], [76, 18], [56, 34], [10, 30], [-40, 32], [-70, 26], [-90, 10]],
+  neck: [[44, -26], [70, -60], [86, -92], [104, -90], [100, -62], [86, -10]],
+  head: [[86, -94], [100, -104], [116, -100], [134, -86], [152, -72], [150, -62], [132, -60], [108, -66], [92, -74]],
+  ears: [[[100, -100], [86, -122], [104, -108]], [[110, -102], [112, -126], [118, -104]]],
+  antlers: [
+    [[100, -104], [92, -136], [76, -164], [62, -192]], [[92, -136], [70, -146]], [[80, -158], [94, -182]], [[70, -176], [52, -186]],
+    [[112, -104], [118, -138], [112, -168], [116, -200]], [[118, -138], [140, -150]], [[114, -160], [134, -180]], [[113, -182], [98, -200]],
+  ],
+};
+function stagLegs(ph) {
+  const legs = [];
+  for (const [top, off, front] of [[[50, 22], 0, true], [[38, 24], 0.18, true], [[-58, 18], 0.52, false], [[-68, 18], 0.68, false]]) {
+    const phi = ph + off * Math.PI * 2, th1 = 0.6 * Math.sin(phi) + (front ? 0.05 : -0.12), flex = Math.max(0, Math.sin(phi + 1.3));
+    const th2 = th1 + (front ? -1 : 1) * (0.12 + 1.2 * flex), l1 = front ? 48 : 52, l2 = front ? 60 : 62;
+    const knee = [top[0] + Math.sin(th1) * l1, top[1] + Math.cos(th1) * l1], hoof = [knee[0] + Math.sin(th2) * l2, knee[1] + Math.cos(th2) * l2];
+    legs.push({ top, knee, hoof, front, far: off === 0.18 || off === 0.68 });
   }
-  return bones;
+  return legs;
 }
 function drawStag(cxp, cyp, sc, face, ph, vis, glow) {
-  const bones = stagBones(ph);
-  const T2 = (p) => [cxp + p[0] * sc * face, cyp + p[1] * sc];
-  cx.globalCompositeOperation = 'lighter';
-  // 1) volumen difuso
-  for (const b of bones) {
-    const a = T2(b.a), c = T2(b.b), L = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(2, Math.ceil(L / (6 * sc)));
-    for (let i = 0; i <= n; i++) { const k = i / n, r = lerp(b.r0, b.r1, k) * sc, x = lerp(a[0], c[0], k), y = lerp(a[1], c[1], k);
-      cx.globalAlpha = vis * (b.kind === 'body' ? 0.16 : 0.22); cx.drawImage(sprite(glow, false), x - r * 2.2, y - r * 2.2, r * 4.4, r * 4.4); }
-  }
-  // 2) núcleo brillante y contorno
-  cx.lineCap = 'round';
-  for (const [mul, cc, al] of [[1.6, glow, 0.32], [0.9, '#e9f6ff', 0.5], [0.35, '#ffffff', 0.85]]) {
-    cx.strokeStyle = cc;
-    for (const b of bones) { const a = T2(b.a), c = T2(b.b); cx.globalAlpha = vis * al; cx.lineWidth = Math.max(1, (b.r0 + b.r1) * 0.5 * mul * sc * (b.kind === 'body' ? 1.5 : 1)); cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(c[0], c[1]); cx.stroke(); }
-  }
+  const bob = Math.sin(ph * 2) * 6, pitch = Math.sin(ph) * 0.06, legs = stagLegs(ph);
+  const toW = (p) => { const x = p[0], y = p[1] + bob, xr = x * Math.cos(pitch) - y * Math.sin(pitch), yr = x * Math.sin(pitch) + y * Math.cos(pitch); return [cxp + xr * sc * face, cyp + yr * sc]; };
+  cx.save(); cx.translate(cxp, cyp); cx.scale(sc * face, sc); cx.rotate(pitch); cx.translate(0, bob);
+  cx.globalCompositeOperation = 'lighter'; cx.lineCap = 'round'; cx.lineJoin = 'round';
+  const shapes = (g) => { g.beginPath(); smoothPath(g, STAG.torso); smoothPath(g, STAG.neck); smoothPath(g, STAG.head); for (const e of STAG.ears) { g.moveTo(...e[0]); g.lineTo(...e[1]); g.lineTo(...e[2]); g.closePath(); } };
+  const legPath = (L, w1, w2) => { cx.lineWidth = w1; cx.beginPath(); cx.moveTo(...L.top); cx.lineTo(...L.knee); cx.stroke(); cx.lineWidth = w2; cx.beginPath(); cx.moveTo(...L.knee); cx.lineTo(...L.hoof); cx.stroke(); };
+  // patas lejanas (más tenues)
+  cx.strokeStyle = glow; for (const L of legs) if (L.far) { cx.globalAlpha = vis * 0.35; legPath(L, 16, 9); cx.globalAlpha = vis * 0.5; cx.strokeStyle = '#dff1ff'; legPath(L, 5, 3); cx.strokeStyle = glow; }
+  // halo
+  cx.shadowColor = glow; cx.shadowBlur = 40 * sc;
+  const g1 = cx.createLinearGradient(0, -110, 0, 40); g1.addColorStop(0, hexA('#ffffff', 0.55 * vis)); g1.addColorStop(1, hexA(glow, 0.32 * vis));
+  cx.fillStyle = g1; cx.globalAlpha = 1; shapes(cx); cx.fill();
+  // muslos
+  for (const L of legs) if (!L.far) { const ang = Math.atan2(L.knee[1] - L.top[1], L.knee[0] - L.top[0]); cx.save(); cx.translate(...L.top); cx.rotate(ang); cx.beginPath(); cx.ellipse(L.front ? 14 : 20, 0, L.front ? 26 : 34, L.front ? 13 : 19, 0, 0, Math.PI * 2); cx.fillStyle = hexA(glow, 0.35 * vis); cx.fill(); cx.restore(); }
+  cx.strokeStyle = hexA('#eef8ff', 0.7 * vis); for (const L of legs) if (!L.far) { cx.globalAlpha = 1; legPath(L, 11, 6.5); }
+  cx.shadowBlur = 0;
+  // contorno luminoso
+  cx.strokeStyle = hexA('#ffffff', 0.9 * vis); cx.lineWidth = 2.2; shapes(cx); cx.stroke();
+  cx.strokeStyle = hexA(glow, 0.5 * vis); cx.lineWidth = 7; shapes(cx); cx.stroke();
+  // astas
+  for (const [w, c2, al] of [[9, glow, 0.35], [3.5, '#ffffff', 0.9]]) { cx.strokeStyle = hexA(c2, al * vis); cx.lineWidth = w; for (const br of STAG.antlers) { cx.beginPath(); smoothPath(cx, br, false); cx.stroke(); } }
+  // cola
+  cx.strokeStyle = hexA('#ffffff', 0.8 * vis); cx.lineWidth = 6; cx.beginPath(); cx.moveTo(-90, -12); cx.quadraticCurveTo(-104, -24 + Math.sin(ph * 2) * 4, -100, -34); cx.stroke();
   // ojo
-  const eye = T2([118, -82]); cx.globalAlpha = vis; cx.drawImage(sprite('#ffffff', true), eye[0] - 6 * sc, eye[1] - 6 * sc, 12 * sc, 12 * sc);
-  cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
+  cx.globalAlpha = vis; cx.drawImage(sprite('#ffffff', true), 112, -94, 12, 12);
+  cx.restore(); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
   // niebla que se desprende y chispas de los cascos
-  if (Math.random() < vis) for (let i = 0; i < 4; i++) { const b = bones[(Math.random() * bones.length) | 0], k = Math.random(), a = T2(b.a), c = T2(b.b);
-    emit({ x: lerp(a[0], c[0], k) + rnd(-8, 8) * sc, y: lerp(a[1], c[1], k) + rnd(-8, 8) * sc, vx: -face * rnd(40, 160) * S(), vy: rnd(-40, 20) * S(), max: rnd(0.5, 1.3), size: rnd(4, 12) * S(), color: Math.random() < 0.4 ? '#ffffff' : glow, drag: 1.2, hard: false, alpha: 0.7 }); }
-  for (const h of bones.hooves) { const p = T2(h); if (Math.random() < 0.35 * vis) emit({ x: p[0], y: p[1], vx: -face * rnd(20, 90), vy: rnd(-60, -10), max: rnd(0.4, 0.9), size: rnd(2, 6) * S(), color: '#ffffff', drag: 1.5 }); }
+  if (Math.random() < vis) for (let i = 0; i < 5; i++) { const p = STAG.torso[(Math.random() * STAG.torso.length) | 0], w = toW([p[0] * rnd(0.4, 1), p[1] * rnd(0.4, 1)]);
+    emit({ x: w[0], y: w[1], vx: -face * rnd(40, 160) * S(), vy: rnd(-40, 20) * S(), max: rnd(0.5, 1.3), size: rnd(3, 9) * S(), color: Math.random() < 0.4 ? '#ffffff' : glow, drag: 1.2, hard: true, alpha: 0.8 }); }
+  for (const L of legs) { const p = toW(L.hoof); if (Math.random() < 0.45 * vis) emit({ x: p[0], y: p[1], vx: -face * rnd(20, 90), vy: rnd(-60, -10), max: rnd(0.4, 0.9), size: rnd(2, 6) * S(), color: '#ffffff', drag: 1.5 }); }
 }
 
 // ---------------- serpiente (conjurada o patronus) ----------------
@@ -466,7 +473,7 @@ function run(c, t, dt, tip, dir) {
       if (!st.init) { st.init = true; st.o = { x: tip.x, y: tip.y }; st.path = []; burst(tip.x, tip.y, 160, ['#ffffff', glow, '#d8ecff'], { max: 850, size: 18, life: 1.8 }); }
       const left = fv('side', 'right') === 'left' ? -1 : 1;
       // niebla plateada que sale de la varita
-      if (u < 1.2) for (let i = 0; i < 6; i++) { const a = Math.atan2(dir.y, dir.x) + rnd(-0.5, 0.5), s2 = rnd(200, 600) * S(); emit({ x: tip.x, y: tip.y, vx: Math.cos(a) * s2, vy: Math.sin(a) * s2, max: rnd(0.6, 1.2), size: rnd(10, 26) * S(), grow: 40 * S(), color: Math.random() < 0.5 ? '#ffffff' : glow, drag: 2.2, hard: false, alpha: 0.5 }); }
+      if (u < 1.2) for (let i = 0; i < 3; i++) { const a = Math.atan2(dir.y, dir.x) + rnd(-0.5, 0.5), s2 = rnd(200, 600) * S(); emit({ x: tip.x, y: tip.y, vx: Math.cos(a) * s2, vy: Math.sin(a) * s2, max: rnd(0.6, 1.2), size: rnd(6, 16) * S(), grow: 30 * S(), color: Math.random() < 0.3 ? '#ffffff' : glow, drag: 2.2, hard: false, alpha: 0.16 }); }
       const vis = fadeOut * sm(seg(u, 0.1, 0.6));
       if (animal === 'serpiente') {
         const k = seg(u, 0, 5.0), kk = k < 0.08 ? (k * k) / 0.16 : k - 0.04, hx = lerp(st.o.x, left > 0 ? -0.25 * W : 1.25 * W, kk);
