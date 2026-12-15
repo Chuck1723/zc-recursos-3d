@@ -655,7 +655,7 @@ async function loadAlertModels() {
   if (snake) { M.snake = normModel(snake, 1); M.snakeU = { uA: { value: 0 }, uB: { value: 0 } }; addDeform(M.snake, 3, M.snakeU); }
   if (potion) M.potion = normModel(potion, 1);
   if (ball) { M.ball = normModel(ball, 1);
-    const orbM = new THREE.MeshPhysicalMaterial({ color: 0xd8fff0, roughness: 0.04, metalness: 0, transmission: 0.85, thickness: 0.6, ior: 1.35, emissive: 0x2aff9a, emissiveIntensity: 0.35, transparent: true, envMapIntensity: 1.2 });
+    const orbM = new THREE.MeshPhysicalMaterial({ color: 0xa8ffe0, roughness: 0.02, metalness: 0, transmission: 1, thickness: 0.9, ior: 1.45, emissive: 0x18c070, emissiveIntensity: 0.55, transparent: true, envMapIntensity: 1.2 });
     const orb = new THREE.Mesh(new THREE.SphereGeometry(0.36, 48, 32), orbM); orb.position.y = 1.02; M.ball.add(orb); M.ball.userData.mats.push(orbM); M.orb = orb; }
   for (const k of ['hat', 'snake', 'potion', 'ball']) if (M[k]) { M[k].visible = false; scene.add(M[k]); }
   M.wraiths = [];
@@ -807,7 +807,7 @@ function runAlert(c, t, dt) {
       const gc = col('subGlow', '#38ff8a'), sg = M.sigil, sn = M.snake;
       vignette(0.45 * sm(seg(t, 0, 0.7)) * out, '0,10,4');
       // niebla esmeralda baja
-      if (Math.random() < 0.5 * out) emit({ x: rnd(W * 0.2, W * 0.8), y: H * rnd(0.55, 0.66), vx: rnd(-30, 30), vy: rnd(-12, -2), max: rnd(2, 3.5), size: rnd(50, 90) * S(), grow: 20 * S(), color: '#0b3d20', hard: false, add: false, alpha: 0.22 });
+      if (Math.random() < 0.5 * out) emit({ x: rnd(W * 0.2, W * 0.8), y: H * rnd(0.55, 0.66), vx: rnd(-30, 30), vy: rnd(-12, -2), max: rnd(2, 3.5), size: rnd(50, 90) * S(), grow: 20 * S(), color: '#0b3d20', hard: false, add: false, alpha: 0.1 });
       // sello
       const sk = sm(seg(t, 0.3, 1.4)) * out;
       if (sg) { sg.visible = sk > 0.01; const p = s2w(W * 0.5, H * 0.585, 0); sg.position.copy(p); const s = visH * 0.62 * (0.4 + 0.6 * sk); sg.scale.set(s, s, 1); sg.rotation.z = t * 0.35; sg.material.opacity = sk * (0.75 + 0.25 * Math.sin(t * 5)); sg.material.color.set(gc); }
