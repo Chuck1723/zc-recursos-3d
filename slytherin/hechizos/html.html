@@ -168,6 +168,7 @@ function poseAt(sp, t) {
 }
 
 // ---------------- runtime ----------------
+let DBG_TS = 1;
 const queue = []; let cur = null, last = performance.now(), tipPrev = null, ribbon = [];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const col = (k, d) => { const v = fv(k, d); return /^#|^rgb/.test(v) ? v : d; };
@@ -193,7 +194,7 @@ function placeWand(x, y, ang, t) {
   return { tip, dir: { x: (tip.x - g2.x) / dl, y: (tip.y - g2.y) / dl }, tw };
 }
 function frame(now) {
-  let dt = Math.min(0.05, (now - last) / 1000); last = now;
+  let dt = Math.min(0.05, (now - last) / 1000) * DBG_TS; last = now;
   cx.clearRect(0, 0, W, H); ox.clearRect(0, 0, W, H);
   if (!cur && queue.length) { const q = queue.shift(); if (q.alert) startAlert(q.kind, q.ev); else start(q.kind, q.user); }
   if (cur && !cur.alert && fv('slowmo', 'yes') !== 'no') { const u = cur.t - cur.sp.tc; if (u > -0.04 && u < 0.5) dt *= lerp(0.38, 1, sm(seg(u, 0.18, 0.5))); }
@@ -918,6 +919,7 @@ const ALERT_ON = (k) => fv('al_' + k, 'yes') !== 'no';
 function onEvent(d) {
   if (!d) return;
   const L = d.listener, e = d.event || {};
+  if (L === 'hz:ts') { DBG_TS = clamp(+e.v || 1, 0.05, 4); return; }
   if (L === 'widget-button') {
     if (e.field && e.field.startsWith('test_')) enqueue(e.field.slice(5), 'Prueba');
     if (e.field && e.field.startsWith('atest_')) { const k = e.field.slice(6); enqueueAlert(k === 'resub' || k === 'gift' ? 'sub' : k, Object.assign({}, TESTS[k])); }
