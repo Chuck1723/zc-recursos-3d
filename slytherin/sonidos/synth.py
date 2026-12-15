@@ -143,8 +143,8 @@ def patronus(tc=1.75):
     place(x, shimmer(5.5, 90, 3000, 11000, 0.14), tc)
     place(x, whoosh(4.5, 300, 900, 0.25, q=0.8), tc + 0.3)   # aire del vuelo
     # galope etéreo del ciervo
-    per = 2 * np.pi / 9.5; t0 = tc + 0.5
-    while t0 < tc + 5.6:
+    per = 2 * np.pi / 8.5; t0 = tc + 0.5
+    while t0 < tc + 6.2:
         for off in (0, 0.07, 0.3, 0.37):
             th = lp(rng.standard_normal(int(0.12 * SR)), 260) * env_ad(int(0.12 * SR), 0.003, 0.03) * 1.6
             place(x, th, t0 + off, 0.5 * (1 - (t0 - tc) / 7))
