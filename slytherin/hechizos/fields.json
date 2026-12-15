@@ -1,0 +1,283 @@
+{
+ "rwLumos": {
+  "type": "text",
+  "label": "Nombre de la recompensa para Lumos",
+  "value": "Lumos",
+  "group": "Hechizos · Recompensas"
+ },
+ "rwNox": {
+  "type": "text",
+  "label": "Nombre de la recompensa para Nox",
+  "value": "Nox",
+  "group": "Hechizos · Recompensas"
+ },
+ "rwExpelliarmus": {
+  "type": "text",
+  "label": "Nombre de la recompensa para Expelliarmus",
+  "value": "Expelliarmus",
+  "group": "Hechizos · Recompensas"
+ },
+ "rwLeviosa": {
+  "type": "text",
+  "label": "Nombre de la recompensa para Wingardium Leviosa",
+  "value": "Wingardium Leviosa",
+  "group": "Hechizos · Recompensas"
+ },
+ "rwIncendio": {
+  "type": "text",
+  "label": "Nombre de la recompensa para Incendio",
+  "value": "Incendio",
+  "group": "Hechizos · Recompensas"
+ },
+ "rwPatronus": {
+  "type": "text",
+  "label": "Nombre de la recompensa para Expecto Patronum",
+  "value": "Expecto Patronum",
+  "group": "Hechizos · Recompensas"
+ },
+ "cmdOn": {
+  "type": "dropdown",
+  "label": "Comando de chat !hechizo <nombre>",
+  "value": "yes",
+  "options": {
+   "yes": "Sí (mods y tú)",
+   "no": "No"
+  },
+  "group": "Hechizos · Recompensas"
+ },
+ "cmd": {
+  "type": "text",
+  "label": "Comando",
+  "value": "!hechizo",
+  "group": "Hechizos · Recompensas"
+ },
+ "cmdAll": {
+  "type": "dropdown",
+  "label": "¿Cualquiera puede usar el comando?",
+  "value": "no",
+  "options": {
+   "no": "No, solo mods y tú",
+   "yes": "Sí, todos"
+  },
+  "group": "Hechizos · Recompensas"
+ },
+ "side": {
+  "type": "dropdown",
+  "label": "Lado de la varita",
+  "value": "right",
+  "options": {
+   "right": "Derecha",
+   "left": "Izquierda"
+  },
+  "group": "Hechizos · Apariencia"
+ },
+ "wandSize": {
+  "type": "slider",
+  "label": "Tamaño de la varita",
+  "value": 0.34,
+  "min": 0.15,
+  "max": 0.6,
+  "step": 0.01,
+  "group": "Hechizos · Apariencia"
+ },
+ "textSize": {
+  "type": "slider",
+  "label": "Tamaño del texto",
+  "value": 1,
+  "min": 0.5,
+  "max": 1.6,
+  "step": 0.05,
+  "group": "Hechizos · Apariencia"
+ },
+ "showUser": {
+  "type": "dropdown",
+  "label": "Mostrar quién lo lanzó",
+  "value": "yes",
+  "options": {
+   "yes": "Sí",
+   "no": "No"
+  },
+  "group": "Hechizos · Apariencia"
+ },
+ "userFmt": {
+  "type": "text",
+  "label": "Texto del usuario ({user})",
+  "value": "{user} lanzó el hechizo",
+  "group": "Hechizos · Apariencia"
+ },
+ "lumosColor": {
+  "type": "colorpicker",
+  "label": "Color de Lumos",
+  "value": "#7dffb8",
+  "group": "Hechizos · Apariencia"
+ },
+ "noxColor": {
+  "type": "colorpicker",
+  "label": "Color de Nox",
+  "value": "#2fbf6a",
+  "group": "Hechizos · Apariencia"
+ },
+ "expelliarmusColor": {
+  "type": "colorpicker",
+  "label": "Color de Expelliarmus",
+  "value": "#ff3b3b",
+  "group": "Hechizos · Apariencia"
+ },
+ "leviosaColor": {
+  "type": "colorpicker",
+  "label": "Color de Wingardium Leviosa",
+  "value": "#ffd36b",
+  "group": "Hechizos · Apariencia"
+ },
+ "incendioColor": {
+  "type": "colorpicker",
+  "label": "Color de Incendio",
+  "value": "#ff7a1a",
+  "group": "Hechizos · Apariencia"
+ },
+ "patronusColor": {
+  "type": "colorpicker",
+  "label": "Color de Expecto Patronum",
+  "value": "#9fd4ff",
+  "group": "Hechizos · Apariencia"
+ },
+ "incendioStyle": {
+  "type": "dropdown",
+  "label": "Fuego de Incendio",
+  "value": "fuego",
+  "options": {
+   "fuego": "Naranja",
+   "verde": "Verde Slytherin"
+  },
+  "group": "Hechizos · Apariencia"
+ },
+ "feathers": {
+  "type": "slider",
+  "label": "Plumas de Wingardium Leviosa",
+  "value": 7,
+  "min": 1,
+  "max": 16,
+  "step": 1,
+  "group": "Hechizos · Apariencia"
+ },
+ "noxDark": {
+  "type": "slider",
+  "label": "Oscuridad de Nox",
+  "value": 0.62,
+  "min": 0.2,
+  "max": 0.95,
+  "step": 0.01,
+  "group": "Hechizos · Apariencia"
+ },
+ "wandUrl": {
+  "type": "text",
+  "label": "Modelo de varita (.glb, opcional)",
+  "value": "",
+  "group": "Hechizos · Apariencia"
+ },
+ "volume": {
+  "type": "slider",
+  "label": "Volumen",
+  "value": 60,
+  "min": 0,
+  "max": 100,
+  "step": 1,
+  "group": "Hechizos · Sonidos"
+ },
+ "lumosSound": {
+  "type": "sound-input",
+  "label": "Sonido de Lumos",
+  "value": "",
+  "group": "Hechizos · Sonidos"
+ },
+ "noxSound": {
+  "type": "sound-input",
+  "label": "Sonido de Nox",
+  "value": "",
+  "group": "Hechizos · Sonidos"
+ },
+ "expelliarmusSound": {
+  "type": "sound-input",
+  "label": "Sonido de Expelliarmus",
+  "value": "",
+  "group": "Hechizos · Sonidos"
+ },
+ "leviosaSound": {
+  "type": "sound-input",
+  "label": "Sonido de Wingardium Leviosa",
+  "value": "",
+  "group": "Hechizos · Sonidos"
+ },
+ "incendioSound": {
+  "type": "sound-input",
+  "label": "Sonido de Incendio",
+  "value": "",
+  "group": "Hechizos · Sonidos"
+ },
+ "patronusSound": {
+  "type": "sound-input",
+  "label": "Sonido de Expecto Patronum",
+  "value": "",
+  "group": "Hechizos · Sonidos"
+ },
+ "test_lumos": {
+  "type": "button",
+  "label": "Probar LUMOS",
+  "value": "lumos",
+  "group": "Hechizos · Pruebas"
+ },
+ "test_nox": {
+  "type": "button",
+  "label": "Probar NOX",
+  "value": "nox",
+  "group": "Hechizos · Pruebas"
+ },
+ "test_expelliarmus": {
+  "type": "button",
+  "label": "Probar EXPELLIARMUS",
+  "value": "expelliarmus",
+  "group": "Hechizos · Pruebas"
+ },
+ "test_leviosa": {
+  "type": "button",
+  "label": "Probar WINGARDIUM LEVIOSA",
+  "value": "leviosa",
+  "group": "Hechizos · Pruebas"
+ },
+ "test_incendio": {
+  "type": "button",
+  "label": "Probar INCENDIO",
+  "value": "incendio",
+  "group": "Hechizos · Pruebas"
+ },
+ "test_patronus": {
+  "type": "button",
+  "label": "Probar EXPECTO PATRONUM",
+  "value": "patronus",
+  "group": "Hechizos · Pruebas"
+ },
+ "editorDemo": {
+  "type": "dropdown",
+  "label": "Demo al abrir el editor",
+  "value": "no",
+  "options": {
+   "yes": "Sí",
+   "no": "No"
+  },
+  "group": "Hechizos · Pruebas"
+ },
+ "demoSpell": {
+  "type": "dropdown",
+  "label": "Hechizo de demo",
+  "value": "lumos",
+  "options": {
+   "lumos": "Lumos",
+   "nox": "Nox",
+   "expelliarmus": "Expelliarmus",
+   "leviosa": "Wingardium Leviosa",
+   "incendio": "Incendio",
+   "patronus": "Expecto Patronum"
+  },
+  "group": "Hechizos · Pruebas"
+ }
+}

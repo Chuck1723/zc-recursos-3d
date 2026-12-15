@@ -1,0 +1,392 @@
+<div id="root">
+  <canvas id="fx"></canvas>
+  <canvas id="gl"></canvas>
+  <div id="lbl"><div id="spell"></div><div id="who"></div></div>
+</div>
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+// ===== Magia · Hechizos — ZC (three.js r170) =====
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const HZ = window.__HZ = window.__HZ || { load: null, q: [] };
+let F = {}, editor = false;
+const fv = (k, d) => (F[k] === undefined || F[k] === null || F[k] === '' ? d : F[k]);
+const num = (k, d) => { const v = parseFloat(F[k]); return isFinite(v) ? v : d; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+const sm = (k) => k * k * (3 - 2 * k);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const $ = (id) => document.getElementById(id);
+
+// ---------------- canvas / three ----------------
+const root = $('root'), glc = $('gl'), fxc = $('fx'), cx = fxc.getContext('2d');
+let W = 1920, H = 1080;
+const renderer = new THREE.WebGLRenderer({ canvas: glc, alpha: true, antialias: true, premultipliedAlpha: true });
+renderer.setPixelRatio(1); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-3, 4, 6); scene.add(key);
+const tipLight = new THREE.PointLight(0x5dff9e, 0, 4, 1.5); scene.add(tipLight);
+const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 100); camera.position.set(0, 0, 10);
+let visH = 2 * 10 * Math.tan(THREE.MathUtils.degToRad(15)), visW = visH * 16 / 9;
+function resize() {
+  W = window.innerWidth || 1920; H = window.innerHeight || 1080;
+  renderer.setSize(W, H, false); fxc.width = W; fxc.height = H;
+  camera.aspect = W / H; camera.updateProjectionMatrix(); visW = visH * W / H;
+}
+window.addEventListener('resize', resize); resize();
+const s2w = (sx, sy) => new THREE.Vector3((sx / W - 0.5) * visW, (0.5 - sy / H) * visH, 0);
+const w2s = (v) => { const p = v.clone().project(camera); return { x: (p.x * 0.5 + 0.5) * W, y: (0.5 - p.y * 0.5) * H }; };
+
+// wand
+const wandG = new THREE.Group(), wandTilt = new THREE.Group(), wandRoll = new THREE.Group();
+wandG.add(wandTilt); wandTilt.add(wandRoll); scene.add(wandG); wandG.visible = false;
+let wandMesh = null, WL = 2;
+async function loadWand() {
+  const draco = new DRACOLoader(); draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
+  const gl = new GLTFLoader(); gl.setDRACOLoader(draco);
+  const url = fv('wandUrl', '') || 'https://cdn.jsdelivr.net/gh/Chuck1723/zc-recursos-3d@main/varita.glb';
+  try { const g = await gl.loadAsync(url); wandMesh = g.scene; }
+  catch (e) { console.warn('HZ wand', e); wandMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.05, 1, 16), new THREE.MeshStandardMaterial({ color: 0x3a2516, roughness: 0.6 })); wandMesh.rotation.z = -Math.PI / 2; }
+  wandMesh.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; if (o.material) o.material.envMapIntensity = 0.55; } });
+  wandRoll.add(wandMesh);
+  sizeWand();
+}
+function sizeWand() {
+  if (!wandMesh) return;
+  WL = visH * num('wandSize', 0.34);
+  wandMesh.scale.setScalar(WL); wandMesh.position.set(0.5 * WL, 0, 0); // mango en el origen, punta en +X
+}
+
+// ---------------- sprites / particles ----------------
+const spriteCache = new Map();
+function sprite(color, hard) {
+  const k = color + (hard ? 'h' : '');
+  if (spriteCache.has(k)) return spriteCache.get(k);
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  const col = new THREE.Color(color), rgb = `${(col.r * 255) | 0},${(col.g * 255) | 0},${(col.b * 255) | 0}`;
+  if (hard) { gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, `rgba(${rgb},1)`); gr.addColorStop(0.55, `rgba(${rgb},0.35)`); gr.addColorStop(1, `rgba(${rgb},0)`); }
+  else { gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(0.4, `rgba(${rgb},0.45)`); gr.addColorStop(1, `rgba(${rgb},0)`); }
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); spriteCache.set(k, c); return c;
+}
+const P = [];
+function emit(o) { if (P.length > 2600) return; P.push(Object.assign({ x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 10, grow: 0, color: '#ffffff', drag: 0, g: 0, hard: true, add: true, fl: 0 }, o)); }
+function burst(x, y, n, colors, o = {}) {
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, Math.PI * 2), sp = rnd(o.min || 80, o.max || 520) * (H / 1080);
+    emit({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, max: rnd(0.5, o.life || 1.4), size: rnd(3, o.size || 12) * (H / 1080), color: colors[i % colors.length], drag: o.drag || 1.6, g: (o.g || 0) * H / 1080 });
+  }
+}
+function stepParticles(dt) {
+  for (let i = P.length - 1; i >= 0; i--) {
+    const p = P[i]; p.life += dt;
+    if (p.life >= p.max) { P.splice(i, 1); continue; }
+    const d = Math.exp(-p.drag * dt); p.vx *= d; p.vy *= d; p.vy += p.g * dt;
+    if (p.fl) { p.vx += Math.sin(p.life * 7 + p.fl) * p.fl * 30 * dt; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.size += p.grow * dt;
+  }
+}
+function drawParticles() {
+  for (const p of P) {
+    const k = p.life / p.max; let a = k < 0.12 ? k / 0.12 : 1 - (k - 0.12) / 0.88; a = Math.max(0, a);
+    let col = p.color;
+    if (p.ramp) { const r = p.ramp; const idx = Math.min(r.length - 1, Math.floor(k * r.length)); col = r[idx]; }
+    if (p.feather) { drawFeather(p, k < 0.08 ? k / 0.08 : k > 0.85 ? (1 - k) / 0.15 : 1); continue; }
+    cx.globalCompositeOperation = p.add ? 'lighter' : 'source-over';
+    cx.globalAlpha = a * (p.alpha || 1);
+    const s = Math.max(1, p.size); cx.drawImage(sprite(col, p.hard), p.x - s, p.y - s, s * 2, s * 2);
+  }
+  cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
+}
+
+// feather (pluma) prerendered
+let featherImg = null;
+function featherSprite() {
+  if (featherImg) return featherImg;
+  const c = document.createElement('canvas'); c.width = 60; c.height = 200; const g = c.getContext('2d');
+  g.translate(30, 196);
+  const gr = g.createLinearGradient(0, 0, 0, -190); gr.addColorStop(0, 'rgba(230,255,240,0.95)'); gr.addColorStop(1, 'rgba(255,255,255,0.98)');
+  g.fillStyle = gr; g.beginPath(); g.moveTo(0, -30);
+  g.bezierCurveTo(-30, -70, -26, -150, 0, -192); g.bezierCurveTo(22, -150, 30, -80, 0, -30); g.fill();
+  g.strokeStyle = 'rgba(160,190,175,0.9)'; g.lineWidth = 1;
+  for (let i = 0; i < 16; i++) { const y = -40 - i * 9.5; g.beginPath(); g.moveTo(0, y); g.lineTo(-20 + i * 0.6, y - 12); g.moveTo(0, y); g.lineTo(19 - i * 0.6, y - 12); g.stroke(); }
+  g.strokeStyle = 'rgba(120,150,135,1)'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(2, -100, 0, -190); g.stroke();
+  featherImg = c; return c;
+}
+function drawFeather(p, a) {
+  const img = featherSprite(), s = p.size / 200;
+  cx.save(); cx.globalAlpha = a; cx.translate(p.x, p.y); cx.rotate(Math.sin(p.life * 1.7 + p.fl) * 0.45 + p.rot);
+  cx.shadowColor = p.color; cx.shadowBlur = 22; cx.drawImage(img, -30 * s, -196 * s, 60 * s, 200 * s); cx.restore();
+}
+
+// ---------------- spells ----------------
+// pose keys: [t, x(0..1), y(0..1), ang(deg, 0=derecha, 90=arriba)]
+const REST = [0.79, 0.86, 122];
+const ENTER = [[0, 1.12, 1.25, 110], [0.65, ...REST]];
+const SPELLS = {
+  lumos: { name: 'LUMOS', field: 'rwLumos', def: 'Lumos', color: '#eafff4', glow: '#7dffb8', T: 6.2, tc: 1.15,
+    keys: [[0.85, 0.79, 0.84, 112], [1.05, 0.78, 0.8, 96], [1.2, 0.785, 0.81, 104], [5.4, 0.785, 0.81, 104]] },
+  nox: { name: 'NOX', field: 'rwNox', def: 'Nox', color: '#bfeacc', glow: '#2fbf6a', T: 5.4, tc: 1.1,
+    keys: [[0.85, 0.79, 0.84, 118], [1.1, 0.8, 0.9, 136], [4.6, 0.8, 0.9, 136]] },
+  expelliarmus: { name: 'EXPELLIARMUS', field: 'rwExpelliarmus', def: 'Expelliarmus', color: '#ffd6d6', glow: '#ff3b3b', T: 5.6, tc: 1.25,
+    keys: [[0.9, 0.82, 0.88, 92], [1.12, 0.84, 0.9, 80], [1.28, 0.72, 0.76, 168], [1.6, 0.74, 0.78, 160], [4.8, 0.75, 0.8, 150]] },
+  leviosa: { name: 'WINGARDIUM LEVIOSA', field: 'rwLeviosa', def: 'Wingardium Leviosa', color: '#fff4cf', glow: '#ffd36b', T: 7.4, tc: 1.6,
+    keys: [[0.85, 0.79, 0.84, 120], [1.15, 0.72, 0.82, 160], [1.4, 0.8, 0.86, 120], [1.6, 0.79, 0.8, 92], [6.6, 0.79, 0.82, 100]] },
+  incendio: { name: 'INCENDIO', field: 'rwIncendio', def: 'Incendio', color: '#fff0c8', glow: '#ff7a1a', T: 6.4, tc: 1.2,
+    keys: [[0.9, 0.81, 0.86, 128], [1.1, 0.83, 0.88, 120], [1.25, 0.76, 0.8, 152], [3.6, 0.76, 0.8, 150], [5.6, 0.78, 0.83, 130]] },
+  patronus: { name: 'EXPECTO PATRONUM', field: 'rwPatronus', def: 'Expecto Patronum', color: '#eef6ff', glow: '#9fd4ff', T: 8.2, tc: 1.75,
+    keys: [[0.85, 0.79, 0.84, 122], [1.05, 0.75, 0.8, 140], [1.25, 0.73, 0.86, 160], [1.45, 0.78, 0.9, 130], [1.75, 0.76, 0.8, 150], [7.4, 0.77, 0.82, 140]] },
+};
+const ORDER = ['lumos', 'nox', 'expelliarmus', 'leviosa', 'incendio', 'patronus'];
+
+function poseAt(sp, t) {
+  const T = sp.T, k = [...ENTER, ...sp.keys, [T, 1.15, 1.3, 105]];
+  let a = k[0], b = k[k.length - 1];
+  for (let i = 0; i < k.length - 1; i++) if (t >= k[i][0] && t <= k[i + 1][0]) { a = k[i]; b = k[i + 1]; break; }
+  if (t > k[k.length - 1][0]) a = b;
+  const u = a === b ? 0 : sm(seg(t, a[0], b[0]));
+  let x = lerp(a[1], b[1], u), y = lerp(a[2], b[2], u), ang = lerp(a[3], b[3], u);
+  // respiración suave
+  x += Math.sin(t * 1.9) * 0.003; y += Math.sin(t * 2.6) * 0.004; ang += Math.sin(t * 2.2) * 1.5;
+  if (fv('side', 'right') === 'left') { x = 1 - x; ang = 180 - ang; }
+  return { x, y, ang };
+}
+
+// ---------------- runtime ----------------
+const queue = []; let cur = null, last = performance.now();
+let tipPrev = null;
+function start(kind, user) {
+  const sp = SPELLS[kind]; if (!sp) return;
+  cur = { kind, sp, t: 0, user: user || '', fired: false, st: {} };
+  wandG.visible = !!wandMesh; tipPrev = null;
+  const c = col(kind + 'Color', sp.glow); root.style.setProperty('--c', c);
+  root.style.setProperty('--fs', num('textSize', 1));
+  $('spell').innerHTML = [...(fv(kind + 'Text', sp.name))].map((ch, i) => `<span style="animation-delay:${(i * 0.035).toFixed(3)}s">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
+  $('who').textContent = user && fv('showUser', 'yes') !== 'no' ? fv('userFmt', '{user} lanzó el hechizo').replace('{user}', user) : '';
+  playSound(kind);
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const col = (k, d) => { const v = fv(k, d); return /^#|^rgb/.test(v) ? v : d; };
+function playSound(kind) {
+  const url = fv(kind + 'Sound', ''); if (!url) return;
+  try { const a = new Audio(url); a.volume = clamp(num('volume', 60) / 100, 0, 1); a.play().catch(() => {}); } catch (e) {}
+}
+function enqueue(kind, user) { if (!SPELLS[kind]) return; if (queue.length < 15) queue.push([kind, user]); }
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  cx.clearRect(0, 0, W, H);
+  if (!cur && queue.length) { const [k, u] = queue.shift(); start(k, u); }
+  let tip = null, dir = null;
+  if (cur) {
+    cur.t += dt; const t = cur.t, sp = cur.sp;
+    const p = poseAt(sp, t);
+    const base = s2w(p.x * W, p.y * H);
+    wandG.position.copy(base); wandG.rotation.set(0, 0, THREE.MathUtils.degToRad(p.ang));
+    wandTilt.rotation.set(0, -0.32, 0); wandRoll.rotation.x = t * 0.6;
+    wandG.updateMatrixWorld(true);
+    const tw = new THREE.Vector3(WL, 0, 0).applyMatrix4(wandTilt.matrixWorld);
+    const gw = new THREE.Vector3(0, 0, 0).applyMatrix4(wandTilt.matrixWorld);
+    tip = w2s(tw); const g2 = w2s(gw); const dl = Math.hypot(tip.x - g2.x, tip.y - g2.y) || 1; dir = { x: (tip.x - g2.x) / dl, y: (tip.y - g2.y) / dl };
+    tipLight.position.copy(tw).add(new THREE.Vector3(0, 0, 0.4));
+    run(cur, t, dt, tip, dir);
+    $('lbl').classList.toggle('on', t > sp.tc - 0.05 && t < sp.T - 0.7);
+    if (t >= sp.T) { cur = null; wandG.visible = false; tipLight.intensity = 0; $('lbl').classList.remove('on'); fxc.classList.remove('top'); }
+    tipPrev = tip;
+  }
+  stepParticles(dt); drawParticles();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+function tipGlow(tip, r, color, a = 1) {
+  cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = clamp(a, 0, 1);
+  cx.drawImage(sprite(color, true), tip.x - r, tip.y - r, r * 2, r * 2);
+  cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
+}
+function trail(tip, color, n = 2, spread = 6) {
+  if (!tipPrev) return;
+  for (let i = 0; i < n; i++) { const k = Math.random(); emit({ x: lerp(tipPrev.x, tip.x, k) + rnd(-spread, spread), y: lerp(tipPrev.y, tip.y, k) + rnd(-spread, spread), vx: rnd(-30, 30), vy: rnd(-60, 10), max: rnd(0.4, 0.9), size: rnd(3, 9) * H / 1080, color, drag: 2 }); }
+}
+const S = () => H / 1080;
+
+function run(c, t, dt, tip, dir) {
+  const sp = c.sp, glow = col(c.kind + 'Color', sp.glow), st = c.st, tc = sp.tc, T = sp.T;
+  const fadeOut = 1 - seg(t, T - 0.9, T - 0.3);
+  tipLight.color.set(glow);
+  // pre-cast: carga en la punta + estela
+  if (t < tc) { const k = seg(t, 0.5, tc); tipGlow(tip, (10 + 26 * k) * S(), glow, 0.4 + 0.6 * k); trail(tip, glow, 1 + (k * 3 | 0)); tipLight.intensity = 3 * k; }
+  if (!c.fired && t >= tc) { c.fired = true; burst(tip.x, tip.y, 60, [glow, '#ffffff', sp.color], { max: 620, size: 13 }); }
+  const u = t - tc; if (u < 0) return;
+  switch (c.kind) {
+    case 'lumos': {
+      const grow = sm(seg(u, 0, 0.6)), pul = 1 + 0.06 * Math.sin(u * 6) + 0.03 * Math.sin(u * 17);
+      const R = H * 0.9 * grow * pul;
+      // halo de luz en toda la pantalla
+      cx.globalCompositeOperation = 'lighter';
+      const gr = cx.createRadialGradient(tip.x, tip.y, 0, tip.x, tip.y, Math.max(1, R));
+      gr.addColorStop(0, `rgba(255,255,255,${0.55 * fadeOut})`); gr.addColorStop(0.08, hexA(glow, 0.38 * fadeOut)); gr.addColorStop(0.35, hexA(glow, 0.12 * fadeOut)); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      cx.fillStyle = gr; cx.fillRect(0, 0, W, H);
+      // rayos
+      cx.save(); cx.translate(tip.x, tip.y); cx.rotate(u * 0.25);
+      for (let i = 0; i < 14; i++) {
+        cx.rotate(Math.PI * 2 / 14); const L = R * (0.55 + 0.25 * Math.sin(u * 2 + i * 1.7)), w = 0.045 + 0.02 * Math.sin(u * 3 + i);
+        const lg = cx.createLinearGradient(0, 0, L, 0); lg.addColorStop(0, hexA('#ffffff', 0.32 * fadeOut)); lg.addColorStop(1, 'rgba(0,0,0,0)');
+        cx.fillStyle = lg; cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(L, -L * w); cx.lineTo(L, L * w); cx.fill();
+      }
+      cx.restore(); cx.globalCompositeOperation = 'source-over';
+      tipGlow(tip, (60 + 14 * Math.sin(u * 9)) * S() * (0.4 + grow), '#ffffff', fadeOut);
+      tipGlow(tip, 130 * S() * grow, glow, 0.8 * fadeOut);
+      tipLight.intensity = 9 * grow * fadeOut;
+      if (Math.random() < 0.7 * fadeOut) emit({ x: tip.x + rnd(-40, 40) * S(), y: tip.y + rnd(-40, 40) * S(), vx: rnd(-40, 40), vy: rnd(-90, -20), max: rnd(0.8, 1.8), size: rnd(2, 6) * S(), color: Math.random() < 0.5 ? '#ffffff' : glow, drag: 0.5, fl: rnd(1, 4) });
+      break;
+    }
+    case 'nox': {
+      const dark = sm(seg(u, 0, 0.5)) * fadeOut * num('noxDark', 0.62);
+      // oscurece la pantalla con un hueco que se cierra en la punta
+      const hole = lerp(H * 0.6, 6 * S(), sm(seg(u, 0, 0.9)));
+      const gr = cx.createRadialGradient(tip.x, tip.y, 0, tip.x, tip.y, Math.max(hole, 1) + H * 0.25);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(Math.min(0.99, hole / (hole + H * 0.25)), `rgba(2,8,5,${dark * 0.6})`); gr.addColorStop(1, `rgba(2,8,5,${dark})`);
+      cx.fillStyle = gr; cx.fillRect(0, 0, W, H);
+      const vg = cx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 1.0); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${dark * 0.7})`);
+      cx.fillStyle = vg; cx.fillRect(0, 0, W, H);
+      const k = 1 - sm(seg(u, 0, 0.8)); tipGlow(tip, 40 * S() * k + 4, glow, k);
+      tipLight.intensity = 3 * k;
+      if (u < 0.9 && Math.random() < 0.8) emit({ x: tip.x + rnd(-120, 120) * S() * k, y: tip.y + rnd(-120, 120) * S() * k, vx: 0, vy: 0, max: 0.5, size: rnd(3, 7) * S(), color: glow, drag: 0 });
+      if (Math.random() < 0.25 * fadeOut) emit({ x: tip.x, y: tip.y, vx: rnd(-10, 10), vy: rnd(-50, -25), max: rnd(1.2, 2), size: rnd(8, 16) * S(), grow: 14, color: '#6b7d72', hard: false, add: false, alpha: 0.35, fl: 1 });
+      break;
+    }
+    case 'expelliarmus': {
+      // rayo rojo desde la punta hasta el borde
+      if (!st.end) { const L = Math.hypot(W, H); st.end = { x: tip.x + dir.x * L, y: tip.y + dir.y * L }; st.o = { x: tip.x, y: tip.y }; root.classList.remove('shake'); void root.offsetWidth; root.classList.add('shake'); }
+      const head = sm(seg(u, 0, 0.28)), life = 1 - sm(seg(u, 0.5, 1.4));
+      const ox = tip.x, oy = tip.y, ex = lerp(ox, st.end.x, head), ey = lerp(oy, st.end.y, head);
+      if (life > 0) {
+        cx.globalCompositeOperation = 'lighter'; cx.lineCap = 'round';
+        for (const [w, c, a] of [[46, glow, 0.18], [20, glow, 0.55], [7, '#ffe0e0', 0.95]]) {
+          cx.strokeStyle = c; cx.globalAlpha = a * life; cx.lineWidth = w * S(); cx.beginPath(); cx.moveTo(ox, oy);
+          const n = 22; for (let i = 1; i <= n; i++) { const k = i / n, j = (i < n ? rnd(-1, 1) * 14 * S() : 0); cx.lineTo(lerp(ox, ex, k) - dir.y * j, lerp(oy, ey, k) + dir.x * j); }
+          cx.stroke();
+        }
+        cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
+        if (head < 1) for (let i = 0; i < 6; i++) emit({ x: ex, y: ey, vx: rnd(-1, 1) * 380 - dir.x * 200, vy: rnd(-1, 1) * 380 - dir.y * 200, max: rnd(0.3, 0.8), size: rnd(3, 9) * S(), color: Math.random() < 0.5 ? glow : '#fff0d0', drag: 2.5, g: 300 });
+        if (Math.random() < 0.6 * life) { const k = Math.random(); emit({ x: lerp(ox, ex, k), y: lerp(oy, ey, k), vx: rnd(-90, 90), vy: rnd(-90, 90), max: rnd(0.3, 0.7), size: rnd(3, 7) * S(), color: glow, drag: 2 }); }
+      }
+      if (!st.hit && head >= 1) { st.hit = true; const hx = clamp(ex, 30, W - 30), hy = clamp(ey, 30, H - 30); burst(hx, hy, 90, [glow, '#ffffff', '#ffb070'], { max: 900, size: 16, g: 400 }); }
+      tipGlow(tip, 70 * S() * life + 10, glow, 0.9); tipLight.intensity = 8 * life;
+      break;
+    }
+    case 'leviosa': {
+      if (!st.f) {
+        st.f = true; const n = clamp(Math.round(num('feathers', 7)), 1, 16);
+        for (let i = 0; i < n; i++) emit({ feather: true, x: W * (0.12 + 0.62 * (i + 0.5) / n) + rnd(-30, 30), y: H + 140 * S(), vx: rnd(-20, 20), vy: -rnd(150, 230) * S(), drag: 0.35, g: 0, max: T - tc - 0.4, size: rnd(110, 170) * S(), rot: rnd(-0.6, 0.6), fl: rnd(0, 6), color: glow });
+      }
+      // los brillos que rodean cada pluma
+      for (const p of P) if (p.feather && Math.random() < 0.25) emit({ x: p.x + rnd(-40, 40) * S(), y: p.y + rnd(-60, 20) * S(), vx: rnd(-20, 20), vy: rnd(-40, 10), max: rnd(0.4, 1), size: rnd(2, 6) * S(), color: Math.random() < 0.5 ? glow : '#ffffff', drag: 1 });
+      trail(tip, glow, 2); tipGlow(tip, 34 * S(), glow, fadeOut); tipLight.intensity = 4 * fadeOut;
+      break;
+    }
+    case 'incendio': {
+      const on = u < 2.4 ? 1 : 0, fireR = fv('incendioStyle', 'fuego') === 'verde'
+        ? ['#ffffff', '#dfffe9', '#7dffb0', '#2fe07a', '#14a34f', '#0b5a2c']
+        : ['#ffffff', '#fff3b0', '#ffc94d', '#ff8a1f', '#e2401a', '#7a1a0c'];
+      if (on) {
+        for (let i = 0; i < 14; i++) {
+          const a = Math.atan2(dir.y, dir.x) + rnd(-0.22, 0.22), spd = rnd(500, 980) * S();
+          emit({ x: tip.x, y: tip.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, max: rnd(0.55, 1.05), size: rnd(10, 22) * S(), grow: 70 * S(), ramp: fireR, drag: 1.4, g: -260 * S(), hard: false });
+        }
+        if (Math.random() < 0.5) emit({ x: tip.x + dir.x * 300 * S(), y: tip.y + dir.y * 300 * S(), vx: dir.x * 200 + rnd(-40, 40), vy: -rnd(40, 120), max: rnd(1.2, 2.2), size: rnd(14, 26) * S(), grow: 60 * S(), color: '#3a2e28', hard: false, add: false, alpha: 0.28, drag: 0.6 });
+        if (Math.random() < 0.6) emit({ x: tip.x + dir.x * rnd(80, 500) * S(), y: tip.y + dir.y * rnd(80, 500) * S(), vx: rnd(-80, 80), vy: -rnd(120, 300), max: rnd(0.8, 1.6), size: rnd(2, 4) * S(), color: fireR[2], drag: 0.8, fl: rnd(1, 3) });
+      }
+      const warm = (u < 2.4 ? sm(seg(u, 0, 0.3)) : 1 - sm(seg(u, 2.4, 3.2))) * (0.85 + 0.15 * Math.sin(u * 23));
+      cx.globalCompositeOperation = 'lighter'; const gx = tip.x + dir.x * 320 * S(), gy = tip.y + dir.y * 320 * S();
+      const gr = cx.createRadialGradient(gx, gy, 0, gx, gy, H * 0.8); gr.addColorStop(0, hexA(fireR[3], 0.32 * warm)); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      cx.fillStyle = gr; cx.fillRect(0, 0, W, H); cx.globalCompositeOperation = 'source-over';
+      tipGlow(tip, 60 * S() * warm + 8, fireR[2], 0.9); tipLight.color.set(fireR[3]); tipLight.intensity = 8 * warm;
+      break;
+    }
+    case 'patronus': {
+      // serpiente plateada de luz que cruza la pantalla
+      if (!st.h) { st.h = []; st.o = { x: tip.x, y: tip.y }; burst(tip.x, tip.y, 140, ['#ffffff', glow, '#d8ecff'], { max: 800, size: 18, life: 1.8 }); }
+      const L = Math.hypot(W, H), dur = 4.6, k = seg(u, 0, dur);
+      const left = fv('side', 'right') === 'left' ? -1 : 1;
+      // trayectoria: sale de la punta, cruza hacia el lado contrario ondulando y sube
+      const hx = lerp(st.o.x, left > 0 ? -0.12 * W : 1.12 * W, sm(k)), base = lerp(st.o.y, H * 0.42, sm(seg(k, 0, 0.35))) - H * 0.18 * sm(seg(k, 0.6, 1));
+      const hy = base + Math.sin(u * 4.2) * H * 0.07 * sm(seg(k, 0, 0.2));
+      st.h.unshift({ x: hx, y: hy }); if (st.h.length > 90) st.h.pop();
+      const vis = fadeOut * sm(seg(u, 0, 0.25));
+      const N = 34;
+      cx.globalCompositeOperation = 'lighter';
+      for (let i = N - 1; i >= 0; i--) {
+        const q = st.h[Math.min(st.h.length - 1, i * 2)]; if (!q) continue;
+        const tk = 1 - i / N, r = (14 + 40 * Math.pow(tk, 0.7)) * S() * (i === 0 ? 1.35 : 1);
+        cx.globalAlpha = vis * (0.35 + 0.65 * tk); cx.drawImage(sprite(i % 3 ? glow : '#ffffff', false), q.x - r * 1.6, q.y - r * 1.6, r * 3.2, r * 3.2);
+        cx.globalAlpha = vis * 0.9 * tk; const rr = r * 0.55; cx.drawImage(sprite('#ffffff', true), q.x - rr, q.y - rr, rr * 2, rr * 2);
+        if (Math.random() < 0.12 * vis) emit({ x: q.x + rnd(-r, r), y: q.y + rnd(-r, r), vx: rnd(-30, 30), vy: rnd(-40, 20), max: rnd(0.6, 1.4), size: rnd(3, 9) * S(), color: Math.random() < 0.5 ? '#ffffff' : glow, drag: 1 });
+      }
+      // ojos
+      const h0 = st.h[0], h1 = st.h[Math.min(st.h.length - 1, 4)];
+      if (h0 && h1) {
+        const ax = h0.x - h1.x, ay = h0.y - h1.y, al = Math.hypot(ax, ay) || 1, nx = -ay / al, ny = ax / al, e = 16 * S();
+        for (const sg of [-1, 1]) { cx.globalAlpha = vis; cx.drawImage(sprite('#ffffff', true), h0.x + nx * e * sg + ax / al * 10 * S() - 9 * S(), h0.y + ny * e * sg + ay / al * 10 * S() - 9 * S(), 18 * S(), 18 * S()); }
+      }
+      cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
+      tipGlow(tip, 50 * S() * fadeOut + 6, glow, 0.9); tipLight.intensity = 7 * fadeOut;
+      break;
+    }
+  }
+}
+function hexA(hex, a) { const c = new THREE.Color(hex); return `rgba(${(c.r * 255) | 0},${(c.g * 255) | 0},${(c.b * 255) | 0},${clamp(a, 0, 1).toFixed(3)})`; }
+
+// ---------------- events ----------------
+function spellFromText(title) {
+  const t = norm(title); if (!t) return null;
+  for (const k of ORDER) { const want = norm(fv(SPELLS[k].field, SPELLS[k].def)); if (want && (t === want || t.includes(want))) return k; }
+  for (const k of ORDER) if (t.includes(k)) return k; // alias corto: lumos, nox, incendio, leviosa, patronus...
+  return null;
+}
+function onEvent(d) {
+  if (!d) return;
+  const L = d.listener, e = d.event || {};
+  if (L === 'widget-button') { if (e.field && e.field.startsWith('test_')) enqueue(e.field.slice(5), 'Prueba'); return; }
+  if (L === 'event' || L === 'event:test' || L === 'redemption-latest') {
+    const ev = e.data ? e : { data: e }, data = ev.data || {};
+    const type = String(ev.type || e.type || '').toLowerCase();
+    if (L === 'event' && type && !/channelpoint|redemption|reward/.test(type)) return;
+    const title = data.redemption || data.title || data.rewardTitle || (data.reward && data.reward.title) || data.item || data.name || '';
+    const user = data.displayName || data.username || data.user_name || data.userName || (data.name !== title ? data.name : '') || '';
+    const k = spellFromText(title); if (k) enqueue(k, user);
+    return;
+  }
+  if (L === 'message' && fv('cmdOn', 'yes') !== 'no') {
+    const m = e.data || {}; const text = String(m.text || '').trim(); const cmd = norm(fv('cmd', '!hechizo'));
+    if (!text.toLowerCase().startsWith(String(fv('cmd', '!hechizo')).toLowerCase() + ' ')) return;
+    const badges = (m.badges || []).map((b) => b.type); const tags = m.tags || {};
+    const priv = badges.includes('broadcaster') || badges.includes('moderator') || tags.mod === '1' || String(tags.badges || '').match(/broadcaster|moderator/);
+    if (!priv && fv('cmdAll', 'no') !== 'yes') return;
+    const k = spellFromText(text.slice(cmd.length + 1)); if (k) enqueue(k, m.displayName || m.nick || '');
+  }
+}
+function onLoad(d) {
+  F = (d && d.fieldData) || {}; editor = !!(d && d.overlay && d.overlay.isEditorMode);
+  sizeWand();
+  if (editor && fv('editorDemo', 'yes') === 'yes' && !cur && !queue.length) enqueue(fv('demoSpell', 'lumos'), 'Vista previa');
+}
+
+(async () => {
+  if (HZ.load) onLoad(HZ.load);
+  HZ.onLoad = onLoad;
+  await loadWand();
+  HZ.onEvent = onEvent; const q = HZ.q.splice(0); q.forEach(onEvent);
+  window.__hzTest = (k, u) => enqueue(k, u || 'Prueba');
+  requestAnimationFrame((n) => { last = n; frame(n); });
+})();
+
+</script>

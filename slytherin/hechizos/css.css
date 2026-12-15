@@ -1,0 +1,19 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700&display=swap');
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+#root { position: absolute; inset: 0; }
+#gl, #fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#gl { z-index: 2; }
+#fx { z-index: 1; }
+#fx.top { z-index: 3; }
+#lbl { position: absolute; left: 0; right: 0; top: 11%; z-index: 4; text-align: center; pointer-events: none;
+  opacity: 0; transform: translateY(-14px) scale(.92); transition: opacity .45s ease, transform .6s cubic-bezier(.2,1.4,.4,1); }
+#lbl.on { opacity: 1; transform: none; }
+#spell { font-family: 'Cinzel Decorative', 'Cinzel', serif; font-weight: 900; font-size: calc(var(--fs, 1) * 7.4vh); letter-spacing: .06em;
+  color: #fff; text-shadow: 0 0 .25em var(--c, #5dff9e), 0 0 .6em var(--c, #5dff9e), 0 0 1.3em var(--c, #5dff9e), 0 .06em .02em rgba(0,0,0,.6); }
+#who { margin-top: .4vh; font-family: 'Cinzel', serif; font-weight: 700; font-size: calc(var(--fs, 1) * 3.3vh); color: #eafff2;
+  letter-spacing: .08em; text-shadow: 0 0 .4em var(--c, #5dff9e), 0 .08em .05em rgba(0,0,0,.8); }
+#spell span { display: inline-block; opacity: 0; transform: translateY(.3em) scale(1.4); filter: blur(6px);
+  animation: hzL .55s cubic-bezier(.2,1.3,.4,1) forwards; }
+@keyframes hzL { to { opacity: 1; transform: none; filter: none; } }
+#root.shake { animation: hzS .45s linear; }
+@keyframes hzS { 0%,100% { transform: none } 15% { transform: translate(-14px, 6px) } 30% { transform: translate(12px,-8px) } 45% { transform: translate(-9px,-4px) } 60% { transform: translate(7px,5px) } 80% { transform: translate(-3px,2px) } }
