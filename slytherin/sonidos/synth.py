@@ -283,6 +283,98 @@ def avada(tc=1.32):
     place(x, pad([note(40), note(47), note(51)], 3.2, 0.4, vib=3, att=0.05, rel=2.2), tc)
     return finish('avada', x, mix=0.35)
 
+
+def tremolo_str(freqs, d, g=0.3, rate=7):
+    t = T(d); s = np.zeros_like(t)
+    for f in freqs:
+        for det in (-0.003, 0.004):
+            ph = 2 * np.pi * f * (1 + det) * t; s += sum(np.sin(ph * h) / h for h in range(1, 6))
+    return lp(s, 2500) * (0.6 + 0.4 * np.sin(2 * np.pi * rate * t)) * g / len(freqs)
+
+def hum(f0, d, g=0.3):
+    t = T(d); ph = 2 * np.pi * np.cumsum(f0 * (1 + 0.03 * np.sin(2 * np.pi * 0.8 * t))) / SR
+    src = sum(np.sin(ph * h) / h for h in range(1, 14))
+    v = bp(src, 300, 900) * 1.2 + bp(src, 1100, 1700) * 0.6
+    return v * np.minimum(1, t / 0.08) * np.minimum(1, (d - t) / 0.2) * g
+
+def sombrero():
+    x = buf(10.5)
+    place(x, whoosh(1.1, 2500, 300, 0.6), 0.25)
+    place(x, lp(rng.standard_normal(int(0.4 * SR)), 300) * env_ad(int(0.4 * SR), 0.003, 0.1) * 3, 1.35)  # aterriza
+    for i, m in enumerate([72, 79]): place(x, bell(note(m), 1.2, 0.3), 1.36 + i * 0.05)
+    for k, (t0, f0, d) in enumerate([(1.8, 110, 0.7), (2.7, 98, 0.9), (3.8, 123, 0.6), (4.5, 104, 0.5)]): place(x, hum(f0, d, 0.6), t0)  # "hmm..."
+    place(x, tremolo_str([note(50), note(57), note(62)], 3.6, 0.35, 6), 1.7)
+    t0 = 2.6; gap = 0.22
+    while t0 < 5.25: place(x, lp(rng.standard_normal(int(0.08 * SR)), 900) * env_ad(int(0.08 * SR), 0.002, 0.03) * 1.4, t0); gap = max(0.045, gap * 0.9); t0 += gap  # redoble
+    rv = 5.35
+    place(x, hp(rng.standard_normal(int(0.2 * SR)), 2000) * env_ad(int(0.2 * SR), 0.001, 0.05), rv, 0.8)
+    place(x, sweep(0.6, 70, 40, 0.9) * env_ad(int(0.6 * SR), 0.004, 0.3), rv)
+    for i, m in enumerate([62, 66, 69, 74, 78, 81, 86]): place(x, bell(note(m), 3, 0.5), rv + i * 0.04)
+    place(x, pad([note(50), note(57), note(62), note(66), note(69)], 4, 0.6, att=0.05, rel=2.2), rv)
+    place(x, shimmer(3.5, 80, 3000, 10000, 0.15), rv)
+    return finish('alerta_sombrero', x)
+
+def subcine():
+    x = buf(11)
+    place(x, pad([note(38), note(45)], 3.6, 0.45, vib=2, att=1.5, rel=0.4), 0)
+    place(x, whoosh(2.0, 400, 2500, 0.5, q=0.4), 0.4)
+    for i in range(10): place(x, bell(note(rng.choice([74, 77, 81, 86, 89])), 0.6, 0.25, 0.6), 0.5 + i * 0.19)
+    place(x, sweep(0.4, 200, 1600, 0.3, 'saw') * np.linspace(0, 1, int(0.4 * SR)), 1.9)
+    place(x, hp(rng.standard_normal(int(0.2 * SR)), 1500) * env_ad(int(0.2 * SR), 0.001, 0.05), 2.3, 0.8)
+    for i, m in enumerate([69, 76, 81]): place(x, bell(note(m), 2, 0.4), 2.3 + i * 0.04)
+    n = int(1.4 * SR); place(x, lp(rng.standard_normal(n), 220) * np.linspace(0, 1, n) ** 2 * 2.2, 2.2)  # retumbe de la serpiente
+    n = int(1.2 * SR); place(x, hp(rng.standard_normal(n), 3500) * env_ad(n, 0.2, 0.4) * 0.8, 3.3)  # siseo
+    rv = 3.5
+    place(x, sweep(0.9, 65, 32, 1.0) * env_ad(int(0.9 * SR), 0.004, 0.4), rv)
+    for i, m in enumerate([55, 62, 67, 71, 74, 79, 83, 86]): place(x, bell(note(m), 3.2, 0.5), rv + i * 0.045)
+    place(x, pad([note(43), note(50), note(55), note(59), note(62)], 5.5, 0.6, att=0.05, rel=2.5), rv)
+    place(x, shimmer(4.5, 90, 3000, 11000, 0.15), rv + 0.05)
+    return finish('alerta_sub_cine', x)
+
+def raidcine():
+    x = buf(14.5)
+    n = int(7.5 * SR); wind = whoosh(7.5, 300, 700, 0.5, q=0.9) + whoosh(7.5, 900, 400, 0.3, q=0.7); place(x, wind, 0)
+    place(x, pad([note(37), note(38), note(44)], 7, 0.5, vib=1.5, att=1.2, rel=1.5), 0.2)  # disonante
+    for i in range(40): nn = int(0.04 * SR); place(x, bp(rng.standard_normal(nn), 2500, 8000) * env_ad(nn, 0.001, 0.012), 0.3 + rng.uniform(0, 2.2), rng.uniform(0.2, 0.6))  # hielo
+    for t0 in (1.6, 3.1, 4.6):  # respiración ronca
+        nn = int(1.1 * SR); br = bp(rng.standard_normal(nn), 200, 1200) * np.sin(np.pi * np.linspace(0, 1, nn)) ** 2 * (0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 26 * T(1.1))))
+        place(x, br, t0, 0.55)
+    for t0 in np.arange(2.0, 6.0, 0.8): place(x, sweep(0.18, 60, 40, 0.9) * env_ad(int(0.18 * SR), 0.004, 0.06), t0); place(x, sweep(0.15, 55, 38, 0.6) * env_ad(int(0.15 * SR), 0.004, 0.05), t0 + 0.22)  # latido
+    place(x, whoosh(0.8, 500, 5000, 0.5), 5.2)
+    c = 6.1
+    place(x, hp(rng.standard_normal(int(0.25 * SR)), 1500) * env_ad(int(0.25 * SR), 0.001, 0.06), c, 0.9)
+    for i, m in enumerate([62, 69, 74, 78, 81, 86]): place(x, bell(note(m), 3.5, 0.55, 0.8), c + i * 0.05)
+    place(x, pad([note(50), note(57), note(62), note(66), note(69)], 6.5, 0.65, vib=5, att=0.3, rel=2.5), c)
+    place(x, shimmer(6, 110, 3000, 11000, 0.15), c)
+    per = 2 * np.pi / 8.5; t0 = c + 0.4
+    while t0 < c + 5.2:
+        for off in (0, 0.07, 0.3, 0.37): th = lp(rng.standard_normal(int(0.12 * SR)), 260) * env_ad(int(0.12 * SR), 0.003, 0.03) * 1.6; place(x, th, t0 + off, 0.5)
+        t0 += per
+    place(x, whoosh(1.5, 3000, 200, 0.5), 7.0)  # huyen
+    return finish('alerta_raid_cine', x, mix=0.35)
+
+def tipcine():
+    x = buf(8.5)
+    place(x, whoosh(1.2, 300, 2500, 0.45), 0.4)
+    for i, m in enumerate([76, 79, 83]): place(x, bell(note(m), 1.5, 0.3), 0.6 + i * 0.25)
+    b = 1.6; place(x, hp(rng.standard_normal(int(0.1 * SR)), 2000) * env_ad(int(0.1 * SR), 0.001, 0.03), b, 0.7)
+    for i in range(26): place(x, bell(rng.uniform(2600, 4600), 0.5, 0.5, 1.4), b + 0.05 + i * 0.045 + rng.uniform(0, 0.03))
+    for i in range(14): place(x, bell(rng.uniform(2200, 3800), 0.35, 0.35, 1.4), b + 0.8 + rng.uniform(0, 1.0))  # caen
+    for i, m in enumerate([72, 76, 79, 84, 88]): place(x, bell(note(m), 2.6, 0.45), b + 0.1 + i * 0.06)
+    place(x, pad([note(60), note(64), note(67), note(72)], 3.5, 0.45, att=0.05, rel=2), b)
+    return finish('alerta_tip_cine', x)
+
+def bitscine():
+    x = buf(8)
+    place(x, whoosh(1.2, 400, 3000, 0.45), 0.4)
+    place(x, pad([note(63), note(70)], 1.4, 0.3, att=0.9, rel=0.2), 0.3)
+    b = 1.6
+    for i in range(16): place(x, bell(note(84 + [0, 3, 7, 10, 12, 15][i % 6] + 12 * (i // 6)), 1.4, 0.45, 0.4), b + i * 0.04)
+    place(x, sweep(0.5, 90, 45, 0.6) * env_ad(int(0.5 * SR), 0.004, 0.2), b)
+    place(x, pad([note(63), note(67), note(70), note(75)], 3.5, 0.45, att=0.05, rel=2), b)
+    place(x, shimmer(3, 80, 4000, 11000, 0.16, rise=True), b)
+    return finish('alerta_bits_cine', x)
+
 if __name__ == '__main__':
     import sys
     sel = sys.argv[1:] or ['lumos','nox','leviosa','incendio','expelliarmus','patronus','follow','sub','tip','bits','raid','protego','accio','petrificus','bombarda','serpensortia','riddikulus','avada']
