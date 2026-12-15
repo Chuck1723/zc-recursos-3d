@@ -3,6 +3,7 @@
   <canvas id="gl"></canvas>
   <div id="lbl"><div id="spell"></div><div id="who"></div></div>
   <div id="card"><div class="orn l"></div><div class="orn r"></div><div id="cLab"></div><div id="cNm"></div><div id="cSub"></div><div id="cSub2"></div></div>
+  <div id="subtxt"><div id="sLab"></div><div id="sBot"><div id="sSub"></div><div id="sMsg"></div></div></div>
   <canvas id="ov"></canvas>
 </div>
 <script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -724,6 +725,46 @@ function godRays(x, y, R, color, a, rot) {
 function coin(x, y, s, rot, a) { cx.save(); cx.globalAlpha = a; cx.translate(x, y); cx.scale(Math.cos(rot), 1); const g = cx.createLinearGradient(-s, -s, s, s); g.addColorStop(0, '#fff3b0'); g.addColorStop(0.5, '#e0a72a'); g.addColorStop(1, '#8a5a10');
   cx.fillStyle = g; cx.beginPath(); cx.arc(0, 0, s, 0, Math.PI * 2); cx.fill(); cx.strokeStyle = '#ffe9a0'; cx.lineWidth = s * 0.12; cx.beginPath(); cx.arc(0, 0, s * 0.72, 0, Math.PI * 2); cx.stroke(); cx.restore(); }
 
+
+// ---- texto del nombre (lienzos precalculados) ----
+function nameText(name, gc) {
+  let fs = H * 0.13 * num('nameSize', 1); const font = (f) => `900 ${f}px 'Cinzel Decorative', 'Cinzel', serif`;
+  const mc = document.createElement('canvas').getContext('2d'); mc.font = font(fs); let w = mc.measureText(name).width;
+  if (w > W * 0.78) { fs *= W * 0.78 / w; mc.font = font(fs); w = mc.measureText(name).width; }
+  const pad = fs * 0.5, cw = Math.ceil(w + pad * 2), ch = Math.ceil(fs * 1.7);
+  const mk = () => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.font = font(fs); g.textBaseline = 'middle'; g.textAlign = 'left'; return [c, g]; };
+  const [base, gb] = mk(); const gr = gb.createLinearGradient(0, ch * 0.2, 0, ch * 0.8); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.45, '#e3f3ea'); gr.addColorStop(0.55, '#b9d4c6'); gr.addColorStop(1, '#eafff3');
+  gb.lineJoin = 'round'; gb.lineWidth = fs * 0.09; gb.strokeStyle = 'rgba(0,16,8,.95)'; gb.shadowColor = 'rgba(0,0,0,.8)'; gb.shadowBlur = fs * 0.12; gb.strokeText(name, pad, ch / 2);
+  gb.shadowColor = gc; gb.shadowBlur = fs * 0.35; gb.fillStyle = gr; gb.fillText(name, pad, ch / 2); gb.shadowBlur = 0; gb.fillText(name, pad, ch / 2);
+  gb.lineWidth = fs * 0.018; gb.strokeStyle = hexA(gc, 0.9); gb.strokeText(name, pad, ch / 2);
+  const [hot, gh] = mk(); gh.shadowColor = '#ffffff'; gh.shadowBlur = fs * 0.25; gh.fillStyle = '#ffffff'; gh.fillText(name, pad, ch / 2); gh.shadowColor = gc; gh.shadowBlur = fs * 0.6; gh.fillText(name, pad, ch / 2);
+  const [glow, gg] = mk(); gg.shadowColor = gc; gg.shadowBlur = fs * 0.5; gg.fillStyle = hexA(gc, 0.9); gg.fillText(name, pad, ch / 2);
+  // puntos para disolver
+  const id = gh.getImageData(0, 0, cw, ch).data, pts = [], st = Math.max(3, Math.round(fs / 22));
+  for (let y = 0; y < ch; y += st) for (let x = 0; x < cw; x += st) if (id[(y * cw + x) * 4 + 3] > 200 && pts.length < 900) pts.push([x, y]);
+  return { base, hot, glow, w, h: fs, ch, pad, pts };
+}
+function subLines(on, lab, sub, msg, color, yTop, yBot) {
+  const a = $('sLab'), b = $('sSub'), c2 = $('sMsg'); if (!a) return;
+  if (on) { root.style.setProperty('--sc', color); a.textContent = lab; b.textContent = sub; c2.textContent = msg || ''; c2.style.display = msg ? '' : 'none';
+    a.style.top = (yTop / H * 100) + '%'; $('sBot').style.top = (yBot / H * 100) + '%'; $('subtxt').classList.add('on'); }
+  else $('subtxt').classList.remove('on');
+}
+// rayo de hechizo "real": núcleo turbulento, halo, espiral de partículas y arcos
+function spellBeam(x0, y0, x1, y1, gc, a, t) {
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, N = 48;
+  const path = (amp, ph) => { const p = []; for (let i = 0; i <= N; i++) { const k = i / N, env = Math.sin(k * Math.PI);
+    const o = (Math.sin(k * 19 + t * 31 + ph) * 0.6 + Math.sin(k * 43 - t * 47 + ph * 2) * 0.4) * amp * env; p.push([x0 + dx * k + nx * o, y0 + dy * k + ny * o]); } return p; };
+  strokePts(path(10 * S(), 0), [[70, gc, 0.08], [34, gc, 0.18]], a);
+  strokePts(path(7 * S(), 1.7), [[14, gc, 0.55]], a);
+  strokePts(path(4 * S(), 3.1), [[7, '#eafff2', 0.75]], a);
+  strokePts(path(2 * S(), 0.4), [[2.6, '#ffffff', 1]], a);
+  // hélice de chispas alrededor del rayo
+  for (let i = 0; i < 6; i++) { const k = Math.random(), ph = k * 30 - t * 18, r = 16 * S() * Math.sin(k * Math.PI);
+    emit({ x: x0 + dx * k + nx * Math.sin(ph) * r, y: y0 + dy * k + ny * Math.sin(ph) * r, vx: nx * rnd(-40, 40), vy: ny * rnd(-40, 40) - 20, max: rnd(0.25, 0.55), size: rnd(1.5, 3.5) * S(), color: Math.random() < 0.5 ? '#ffffff' : gc, drag: 2 }); }
+  if (Math.random() < 0.25 * a) { const k = rnd(0.2, 0.8), px = x0 + dx * k, py = y0 + dy * k, s = Math.random() < 0.5 ? 1 : -1, l = rnd(40, 110) * S();
+    strokePts(bolt(px, py, px + nx * s * l + dx / L * l * 0.4, py + ny * s * l + dy / L * l * 0.4, 0.35, 3), [[5, gc, 0.55], [1.4, '#ffffff', 0.9]], a); }
+}
 const HOUSES = {
   slytherin: { name: 'SLYTHERIN', c: '#2ee07a', c2: '#c9d3d6' }, gryffindor: { name: 'GRYFFINDOR', c: '#ff3b3b', c2: '#ffcf5a' },
   ravenclaw: { name: 'RAVENCLAW', c: '#3f8cff', c2: '#d9a066' }, hufflepuff: { name: 'HUFFLEPUFF', c: '#ffd23a', c2: '#3a3a3a' },
@@ -735,7 +776,7 @@ function pickHouse() {
   for (const k in w) { r -= Math.max(0, w[k]); if (r <= 0) return k; } return 'slytherin';
 }
 const ALERTS = {
-  follow: { T: 9.6, sound: 'follow' }, sub: { T: 10.5, sound: 'sub' }, raid: { T: 14, sound: 'raid' }, tip: { T: 8.5, sound: 'tip' }, bits: { T: 8, sound: 'bits' },
+  follow: { T: 9.6, sound: 'follow' }, sub: { T: 10, sound: 'sub' }, raid: { T: 14, sound: 'raid' }, tip: { T: 8.5, sound: 'tip' }, bits: { T: 8, sound: 'bits' },
 };
 let currency = '$';
 function startAlert(kind, ev) {
@@ -747,7 +788,7 @@ function startAlert(kind, ev) {
 function endAlert() {
   for (const k of ['hat', 'snake', 'potion', 'ball', 'sigil']) if (M[k]) M[k].visible = false;
   (M.wraiths || []).forEach((g) => (g.visible = false));
-  wandG.visible = false; tipLight.intensity = 0; rim.intensity = 0; card(false); cur = null;
+  wandG.visible = false; tipLight.intensity = 0; rim.intensity = 0; card(false); subLines(false); ribbon = []; cur = null;
 }
 const nameOf = (ev) => String(ev.displayName || ev.name || 'Anónimo');
 
@@ -802,40 +843,74 @@ function runAlert(c, t, dt) {
       if (t > T - 0.9 && st.card === 1) { st.card = 2; card(false); }
       break;
     }
-    // ---------------- SUB: serpiente sobre sello rúnico ----------------
+    // ---------------- SUB: la varita lanza un hechizo que ESCRIBE el nombre ----------------
     case 'sub': {
-      const gc = col('subGlow', '#38ff8a'), sg = M.sigil, sn = M.snake;
-      vignette(0.45 * sm(seg(t, 0, 0.7)) * out, '0,10,4');
-      // niebla esmeralda baja
-      if (Math.random() < 0.5 * out) emit({ x: rnd(W * 0.2, W * 0.8), y: H * rnd(0.55, 0.66), vx: rnd(-30, 30), vy: rnd(-12, -2), max: rnd(2, 3.5), size: rnd(50, 90) * S(), grow: 20 * S(), color: '#0b3d20', hard: false, add: false, alpha: 0.1 });
-      // sello
-      const sk = sm(seg(t, 0.3, 1.4)) * out;
-      if (sg) { sg.visible = sk > 0.01; const p = s2w(W * 0.5, H * 0.585, 0); sg.position.copy(p); const s = visH * 0.62 * (0.4 + 0.6 * sk); sg.scale.set(s, s, 1); sg.rotation.z = t * 0.35; sg.material.opacity = sk * (0.75 + 0.25 * Math.sin(t * 5)); sg.material.color.set(gc); }
-      // varita traza el sello
-      if (t > 0.4 && t < 2.4) {
-        wandG.visible = !!wandMesh; const q = seg(t, 0.4, 2.4), a = q * Math.PI * 2.2;
-        const enter = sm(seg(t, 0.4, 0.8)), lx = lerp(1.1, 0.72, enter) + Math.cos(a) * 0.04, ly = lerp(1.2, 0.74, enter) + Math.sin(a) * 0.03;
-        const { tip } = placeWand(lx, ly, 135 + Math.sin(a) * 10, t); tipGlow(tip, 30 * S(), gc, 1); trail(tip, gc, 3);
-        if (q > 0.85 && !st.cast) { st.cast = 1; strokePts([[tip.x, tip.y], [W * 0.5, H * 0.6]], [[30, gc, 0.3], [8, '#ffffff', 0.9]], 1); burst(W * 0.5, H * 0.6, 120, [gc, '#ffffff'], { max: 900, size: 14 }); shake(false); }
-      } else if (t >= 2.4 && t < 3.0) { const q = seg(t, 2.4, 3.0); const { tip } = placeWand(lerp(0.72, 1.15, sm(q)), lerp(0.74, 1.25, sm(q)), 135, t); } else wandG.visible = false;
-      // serpiente se alza
-      const rise = sm(seg(t, 2.2, 3.6));
-      if (sn) { sn.visible = rise > 0; placeModel(sn, 0.5, lerp(0.82, 0.585, rise) + (t > T - 1.2 ? sm(seg(t, T - 1.2, T - 0.3)) * 0.4 : 0), 0.42 * num('snakeScale', 1), 0);
-        sn.rotation.set(0.12, -0.6 + (1 - rise) * 3 + Math.sin(t * 0.7) * 0.25, 0); M.snakeU.uA.value = 0.6 * rise; setOpacity(sn, Math.min(rise * 1.4, 1) * out); }
-      // ojos / aura
-      if (t > 3.4) { const e = sm(seg(t, 3.4, 3.9)) * out; godRays(W * 0.5, H * 0.4, H * 0.6, gc, 0.18 * e, t * 0.2); }
-      if (t > 3.5 && !st.roar) { st.roar = 1; flash(gc, 0.4); burst(W * 0.5, H * 0.38, 120, [gc, '#c9d3d6', '#ffffff'], { max: 1100, size: 12, life: 1.6 }); }
-      tipLight.position.set(0, 0.2, 3); tipLight.color.set(gc); tipLight.intensity = 8 * sm(seg(t, 2.2, 3.4)) * out;
-      rim.color.set(gc); rim.intensity = 2.5 * out;
-      // tarjeta
-      if (t > 3.6 && !st.card) { st.card = 1;
-        const n = +ev.amount || 1, g2 = ev.bulkGifted || ev.isCommunityGift || ev.gifted;
-        let lab = fv('subLabel', 'NUEVA SUSCRIPCIÓN'), name = nameOf(ev), sub = 'se une a la casa de las serpientes';
-        if (ev.bulkGifted) { lab = 'SUSCRIPCIONES DE REGALO'; name = String(ev.sender || ev.name || 'Anónimo'); sub = `regaló <b>${n}</b> suscripciones`; }
-        else if (g2 && ev.sender) { lab = 'SUSCRIPCIÓN DE REGALO'; sub = `regalo de <b>${esc(ev.sender)}</b>`; }
-        else if (n > 1) { lab = 'RESUSCRIPCIÓN'; sub = `<b>${n}</b> meses de lealtad`; }
-        card(true, lab, name, sub, gc, ev.message ? '“' + String(ev.message).slice(0, 90) + '”' : ''); }
-      if (t > T - 0.9 && st.card === 1) { st.card = 2; card(false); }
+      const gc = col('subGlow', '#38ff8a'), out2 = out;
+      if (!st.txt) {
+        const n = +ev.amount || 1; let lab = fv('subLabel', 'NUEVA SUSCRIPCIÓN'), name = nameOf(ev), sub = 'se une a la casa de las serpientes';
+        if (ev.bulkGifted) { lab = 'SUSCRIPCIONES DE REGALO'; name = String(ev.sender || ev.name || 'Anónimo'); sub = `regaló ${n} suscripciones`; }
+        else if ((ev.gifted || ev.isCommunityGift) && ev.sender) { lab = 'SUSCRIPCIÓN DE REGALO'; sub = `regalo de ${ev.sender}`; }
+        else if (n > 1) { lab = 'RESUSCRIPCIÓN'; sub = `${n} meses de lealtad`; }
+        st.lab = lab; st.sub = sub; st.msg = ev.message ? '“' + String(ev.message).slice(0, 80) + '”' : '';
+        st.txt = nameText(name, gc); st.cy = H * 0.42;
+      }
+      const tx = st.txt, x0 = (W - tx.w) / 2, x1 = x0 + tx.w, cy = st.cy;
+      const castT = 1.7, wDur = clamp(0.9 + tx.w / W * 1.6, 1.2, 2.4), wEnd = castT + wDur;
+      // telón: viñeta + niebla esmeralda tenue detrás del texto
+      vignette(0.42 * sm(seg(t, 0, 0.7)) * out2, '0,8,4');
+      const back = sm(seg(t, castT, castT + 0.6)) * out2;
+      if (back > 0) { const g = cx.createRadialGradient(W / 2, cy, 0, W / 2, cy, tx.w * 0.7 + H * 0.2); g.addColorStop(0, `rgba(0,10,5,${0.55 * back})`); g.addColorStop(1, 'rgba(0,0,0,0)'); cx.fillStyle = g; cx.fillRect(0, 0, W, H); }
+      // varita
+      let tip = null, dir = null;
+      if (t < T - 1.2) {
+        wandG.visible = !!wandMesh; const e = sm(seg(t, 0.3, 1.0)), kick = t > castT && t < castT + 0.15 ? Math.sin((t - castT) / 0.15 * Math.PI) * 6 : 0;
+        const hd = t > castT && t < wEnd ? lerp(x0, x1, sm(seg(t, castT, wEnd))) : (t >= wEnd ? x1 : x0);
+        const aim = Math.atan2(-(cy - H * 0.78), -(hd - W * 0.83)) * 180 / Math.PI; // apunta al cabezal
+        const ang = lerp(125, clamp(180 - aim, 120, 175), sm(seg(t, 0.8, castT))) + kick;
+        ({ tip, dir } = placeWand(lerp(1.12, 0.83, e), lerp(1.2, 0.8, e), ang, t));
+        rim.color.set(gc); rim.intensity = 2.4 * sm(seg(t, 1.0, castT)) * (1 - seg(t, wEnd + 0.4, wEnd + 1.2));
+      } else if (t < T - 0.5) { const q = sm(seg(t, T - 1.2, T - 0.5)); ({ tip, dir } = placeWand(lerp(0.83, 1.15, q), lerp(0.8, 1.25, q), 130, t)); } else wandG.visible = false;
+      if (tip) { ribbon.push({ x: tip.x, y: tip.y, t }); while (ribbon.length && t - ribbon[0].t > 0.2) ribbon.shift(); drawRibbon(gc); }
+      // carga: energía en espiral hacia la punta + arcos eléctricos
+      if (tip && t > 0.9 && t < castT) {
+        const k = seg(t, 0.9, castT); tipGlow(tip, (14 + 46 * k) * S(), gc, 0.5 + 0.5 * k); tipGlow(tip, (6 + 14 * k) * S(), '#ffffff', 0.6 + 0.4 * k);
+        for (let i = 0; i < 4; i++) { const a = rnd(0, 6.28), r = rnd(80, 220) * S(); emit({ x: tip.x + Math.cos(a) * r, y: tip.y + Math.sin(a) * r, vx: -Math.cos(a) * r * 2.2 - Math.sin(a) * 160, vy: -Math.sin(a) * r * 2.2 + Math.cos(a) * 160, max: 0.42, size: rnd(2, 5) * S(), color: Math.random() < 0.3 ? '#ffffff' : gc, drag: 0 }); }
+        if (Math.random() < 0.4 * k) { const a = rnd(0, 6.28), L = rnd(40, 110) * S(); strokePts(bolt(tip.x, tip.y, tip.x + Math.cos(a) * L, tip.y + Math.sin(a) * L, 0.35, 3), [[6, gc, 0.5], [1.5, '#ffffff', 0.9]], 1); }
+        tipLight.color.set(gc); tipLight.intensity = 6 * k;
+      }
+      // lanzamiento
+      if (t >= castT && !st.cast) { st.cast = 1; shake(false); flash(gc, 0.28); if (tip) burst(tip.x, tip.y, 80, [gc, '#ffffff'], { max: 700, size: 12 }); }
+      // rayo + escritura
+      const head = t >= castT ? lerp(x0, x1, sm(seg(t, castT, wEnd))) : x0;
+      const beamA = t >= castT ? (1 - sm(seg(t, wEnd, wEnd + 0.45))) : 0;
+      if (tip && beamA > 0) {
+        const hy = cy + Math.sin(t * 23) * tx.h * 0.18;
+        spellBeam(tip.x, tip.y, head, hy, gc, beamA, t);
+        tipGlow({ x: head, y: hy }, 70 * S(), gc, 0.9 * beamA); tipGlow({ x: head, y: hy }, 26 * S(), '#ffffff', beamA);
+        for (let i = 0; i < 5; i++) emit({ x: head + rnd(-10, 10), y: hy + rnd(-tx.h * 0.4, tx.h * 0.4), vx: rnd(-160, 220), vy: rnd(-320, 60), g: 700 * S(), drag: 1.2, max: rnd(0.4, 1.0), size: rnd(2, 5) * S(), color: Math.random() < 0.5 ? '#ffffff' : gc });
+        tipLight.color.set(gc); tipLight.intensity = 9 * beamA;
+      }
+      // nombre: se revela hasta el cabezal, al rojo blanco y luego se enfría
+      if (t >= castT) {
+        const reveal = t < wEnd ? head : x1, fade = out2;
+        cx.save(); cx.beginPath(); cx.rect(0, 0, reveal, H); cx.clip();
+        cx.globalAlpha = fade; cx.drawImage(tx.base, x0 - tx.pad, cy - tx.ch / 2);
+        // borde caliente
+        if (t < wEnd + 0.8) { const hot = 1 - seg(t, wEnd, wEnd + 0.8); cx.globalCompositeOperation = 'lighter';
+          const hg = cx.createLinearGradient(reveal - 260 * S(), 0, reveal, 0); hg.addColorStop(0, 'rgba(0,0,0,0)'); hg.addColorStop(1, 'rgba(255,255,255,1)');
+          cx.globalAlpha = hot * fade; cx.drawImage(tx.hot, x0 - tx.pad, cy - tx.ch / 2); cx.globalCompositeOperation = 'source-over'; }
+        cx.restore();
+        // pulso final + reflejo que recorre el texto
+        if (t > wEnd) { const p = Math.exp(-(t - wEnd) * 3.5); cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = (0.5 * p + 0.18) * fade; cx.drawImage(tx.glow, x0 - tx.pad, cy - tx.ch / 2); cx.restore();
+          const sw = ((t - wEnd) * 0.45) % 1.6, sx = lerp(x0 - 200 * S(), x1 + 200 * S(), sw / 1.2);
+          if (sw < 1.2) { cx.save(); cx.beginPath(); cx.rect(sx - 90 * S(), 0, 180 * S(), H); cx.clip(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = 0.45 * fade; cx.drawImage(tx.hot, x0 - tx.pad, cy - tx.ch / 2); cx.restore(); }
+          if (Math.random() < 0.6 * fade) emit({ x: rnd(x0, x1), y: cy + rnd(-tx.h * 0.4, tx.h * 0.3), vx: rnd(-15, 15), vy: rnd(-70, -25), max: rnd(0.8, 1.6), size: rnd(2, 4) * S(), color: Math.random() < 0.5 ? gc : '#ffffff', drag: 0.4, fl: rnd(0.3, 1) }); }
+      }
+      // título y subtítulo (texto nítido, sin tarjeta)
+      if (t > wEnd - 0.2 && !st.lines) { st.lines = 1; subLines(true, st.lab, st.sub, st.msg, gc, cy - tx.h * 0.75, cy + tx.h * 0.62); }
+      // final: el nombre se deshace en chispas
+      if (t > T - 1.0 && !st.dust) { st.dust = 1; subLines(false);
+        for (const p of tx.pts) emit({ x: x0 - tx.pad + p[0], y: cy - tx.ch / 2 + p[1], vx: rnd(-40, 40), vy: rnd(-160, -40), max: rnd(0.6, 1.2), size: rnd(2, 4) * S(), color: Math.random() < 0.5 ? gc : '#ffffff', drag: 1, fl: 1 }); }
       break;
     }
     // ---------------- RAID: espectros + patronus ----------------
@@ -956,6 +1031,7 @@ function onLoad(d) {
   if (editor && fv('editorDemo', 'no') === 'yes' && !cur && !queue.length) enqueue(fv('demoSpell', 'lumos'), 'Vista previa');
 }
 (async () => {
+  try { document.fonts.load("900 100px 'Cinzel Decorative'"); document.fonts.load("700 40px 'Cinzel'"); } catch (e) {}
   if (HZ.load) onLoad(HZ.load);
   HZ.onLoad = onLoad;
   await loadModels();
