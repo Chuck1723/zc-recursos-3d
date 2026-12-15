@@ -94,7 +94,8 @@ function stepParticles(dt) {
   }
 }
 function drawParticles() {
-  for (const p of P) {
+  for (const pass of [0, 1]) for (const p of P) {
+    if ((p.add && !p.feather ? 1 : 0) !== pass) continue;
     const k = p.life / p.max; let a = k < 0.12 ? k / 0.12 : 1 - (k - 0.12) / 0.88; a = Math.max(0, a);
     let col = p.color;
     if (p.ramp) { const r = p.ramp; const idx = Math.min(r.length - 1, Math.floor(k * r.length)); col = r[idx]; }
@@ -302,7 +303,7 @@ function run(c, t, dt, tip, dir) {
           const a = Math.atan2(dir.y, dir.x) + rnd(-0.22, 0.22), spd = rnd(500, 980) * S();
           emit({ x: tip.x, y: tip.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, max: rnd(0.55, 1.05), size: rnd(10, 22) * S(), grow: 70 * S(), ramp: fireR, drag: 1.4, g: -260 * S(), hard: false });
         }
-        if (Math.random() < 0.5) emit({ x: tip.x + dir.x * 300 * S(), y: tip.y + dir.y * 300 * S(), vx: dir.x * 200 + rnd(-40, 40), vy: -rnd(40, 120), max: rnd(1.2, 2.2), size: rnd(14, 26) * S(), grow: 60 * S(), color: '#3a2e28', hard: false, add: false, alpha: 0.28, drag: 0.6 });
+        if (Math.random() < 0.35) emit({ x: tip.x + dir.x * rnd(520, 700) * S(), y: tip.y + dir.y * rnd(520, 700) * S() - 60 * S(), vx: dir.x * 120 + rnd(-40, 40), vy: -rnd(60, 140), max: rnd(1.4, 2.4), size: rnd(26, 40) * S(), grow: 70 * S(), color: '#2e2622', hard: false, add: false, alpha: 0.16, drag: 0.6 });
         if (Math.random() < 0.6) emit({ x: tip.x + dir.x * rnd(80, 500) * S(), y: tip.y + dir.y * rnd(80, 500) * S(), vx: rnd(-80, 80), vy: -rnd(120, 300), max: rnd(0.8, 1.6), size: rnd(2, 4) * S(), color: fireR[2], drag: 0.8, fl: rnd(1, 3) });
       }
       const warm = (u < 2.4 ? sm(seg(u, 0, 0.3)) : 1 - sm(seg(u, 2.4, 3.2))) * (0.85 + 0.15 * Math.sin(u * 23));
@@ -313,31 +314,47 @@ function run(c, t, dt, tip, dir) {
       break;
     }
     case 'patronus': {
-      // serpiente plateada de luz que cruza la pantalla
-      if (!st.h) { st.h = []; st.o = { x: tip.x, y: tip.y }; burst(tip.x, tip.y, 140, ['#ffffff', glow, '#d8ecff'], { max: 800, size: 18, life: 1.8 }); }
-      const L = Math.hypot(W, H), dur = 4.6, k = seg(u, 0, dur);
-      const left = fv('side', 'right') === 'left' ? -1 : 1;
-      // trayectoria: sale de la punta, cruza hacia el lado contrario ondulando y sube
-      const hx = lerp(st.o.x, left > 0 ? -0.12 * W : 1.12 * W, sm(k)), base = lerp(st.o.y, H * 0.42, sm(seg(k, 0, 0.35))) - H * 0.18 * sm(seg(k, 0.6, 1));
-      const hy = base + Math.sin(u * 4.2) * H * 0.07 * sm(seg(k, 0, 0.2));
-      st.h.unshift({ x: hx, y: hy }); if (st.h.length > 90) st.h.pop();
-      const vis = fadeOut * sm(seg(u, 0, 0.25));
-      const N = 34;
-      cx.globalCompositeOperation = 'lighter';
-      for (let i = N - 1; i >= 0; i--) {
-        const q = st.h[Math.min(st.h.length - 1, i * 2)]; if (!q) continue;
-        const tk = 1 - i / N, r = (14 + 40 * Math.pow(tk, 0.7)) * S() * (i === 0 ? 1.35 : 1);
-        cx.globalAlpha = vis * (0.35 + 0.65 * tk); cx.drawImage(sprite(i % 3 ? glow : '#ffffff', false), q.x - r * 1.6, q.y - r * 1.6, r * 3.2, r * 3.2);
-        cx.globalAlpha = vis * 0.9 * tk; const rr = r * 0.55; cx.drawImage(sprite('#ffffff', true), q.x - rr, q.y - rr, rr * 2, rr * 2);
-        if (Math.random() < 0.12 * vis) emit({ x: q.x + rnd(-r, r), y: q.y + rnd(-r, r), vx: rnd(-30, 30), vy: rnd(-40, 20), max: rnd(0.6, 1.4), size: rnd(3, 9) * S(), color: Math.random() < 0.5 ? '#ffffff' : glow, drag: 1 });
+      // serpiente plateada de luz que cruza la pantalla ondulando
+      if (!st.path) { st.path = []; st.o = { x: tip.x, y: tip.y }; burst(tip.x, tip.y, 140, ['#ffffff', glow, '#d8ecff'], { max: 800, size: 18, life: 1.8 }); }
+      const dur = 5.0, k = seg(u, 0, dur), left = fv('side', 'right') === 'left' ? -1 : 1;
+      const kk = k < 0.08 ? (k * k) / 0.16 : k - 0.04; // arranque suave, luego velocidad constante
+      const tx = left > 0 ? -0.25 * W : 1.25 * W;
+      const hx = lerp(st.o.x, tx, kk);
+      const base = lerp(st.o.y, H * 0.45, sm(seg(k, 0, 0.25))) - H * 0.12 * sm(seg(k, 0.55, 1));
+      const hy = base + Math.sin((hx / W) * Math.PI * 5.5) * H * 0.075 * sm(seg(k, 0, 0.15));
+      const step = 7 * S(), lastP = st.path[0];
+      if (!lastP) st.path.unshift({ x: hx, y: hy });
+      else { let dx = hx - lastP.x, dy = hy - lastP.y, d = Math.hypot(dx, dy); let px = lastP.x, py = lastP.y;
+        while (d >= step) { px += dx / d * step; py += dy / d * step; st.path.unshift({ x: px, y: py }); dx = hx - px; dy = hy - py; d = Math.hypot(dx, dy); } }
+      const NB = 90; if (st.path.length > NB) st.path.length = NB;
+      const vis = fadeOut * sm(seg(u, 0, 0.25)), pts = st.path, n = pts.length;
+      if (n > 2) {
+        cx.globalCompositeOperation = 'lighter'; cx.lineCap = 'round'; cx.lineJoin = 'round';
+        const width = (i) => { const q = i / (NB - 1); return (q < 0.08 ? lerp(30, 40, q / 0.08) : lerp(40, 4, Math.pow((q - 0.08) / 0.92, 1.3))) * S(); };
+        for (const [mul, colr, al] of [[2.6, glow, 0.16], [1.5, glow, 0.35], [0.75, '#ffffff', 0.75]]) {
+          cx.strokeStyle = colr;
+          for (let i = n - 1; i > 0; i--) {
+            const q = i / (NB - 1); cx.globalAlpha = vis * al * (1 - q * 0.6);
+            cx.lineWidth = width(i) * mul; cx.beginPath(); cx.moveTo(pts[i].x, pts[i].y); cx.lineTo(pts[i - 1].x, pts[i - 1].y); cx.stroke();
+          }
+        }
+        // escamas brillantes
+        for (let i = 3; i < n; i += 4) { const r = width(i) * 0.5; cx.globalAlpha = vis * 0.55; cx.drawImage(sprite('#ffffff', true), pts[i].x - r, pts[i].y - r, r * 2, r * 2); }
+        // cabeza
+        const h0 = pts[0], h1 = pts[Math.min(n - 1, 4)], ax = h0.x - h1.x, ay = h0.y - h1.y, al2 = Math.hypot(ax, ay) || 1, ux = ax / al2, uy = ay / al2, nx = -uy, ny = ux;
+        const hr = 34 * S();
+        cx.globalAlpha = vis; cx.drawImage(sprite(glow, false), h0.x + ux * hr * 0.4 - hr * 2.4, h0.y + uy * hr * 0.4 - hr * 2.4, hr * 4.8, hr * 4.8);
+        cx.save(); cx.translate(h0.x + ux * hr * 0.5, h0.y + uy * hr * 0.5); cx.rotate(Math.atan2(uy, ux));
+        cx.globalAlpha = vis * 0.9; cx.fillStyle = '#ffffff'; cx.shadowColor = glow; cx.shadowBlur = 30 * S();
+        cx.beginPath(); cx.ellipse(0, 0, hr * 1.25, hr * 0.78, 0, 0, Math.PI * 2); cx.fill(); cx.restore();
+        cx.globalCompositeOperation = 'source-over';
+        for (const sg of [-1, 1]) { cx.globalAlpha = vis; cx.fillStyle = '#0d2a3d'; cx.beginPath(); cx.ellipse(h0.x + ux * hr * 0.95 + nx * hr * 0.42 * sg, h0.y + uy * hr * 0.95 + ny * hr * 0.42 * sg, 5.5 * S(), 3.6 * S(), Math.atan2(uy, ux), 0, Math.PI * 2); cx.fill(); }
+        // lengua
+        if (Math.sin(u * 5) > 0.3) { cx.globalAlpha = vis; cx.strokeStyle = '#ffffff'; cx.lineWidth = 2.5 * S(); const bx = h0.x + ux * hr * 1.7, by = h0.y + uy * hr * 1.7, L2 = 22 * S();
+          cx.beginPath(); cx.moveTo(bx, by); cx.lineTo(bx + ux * L2, by + uy * L2); cx.lineTo(bx + ux * L2 * 1.4 + nx * 7 * S(), by + uy * L2 * 1.4 + ny * 7 * S()); cx.moveTo(bx + ux * L2, by + uy * L2); cx.lineTo(bx + ux * L2 * 1.4 - nx * 7 * S(), by + uy * L2 * 1.4 - ny * 7 * S()); cx.stroke(); }
+        cx.globalAlpha = 1;
+        for (let i = 0; i < 3; i++) { const j = (Math.random() * n) | 0; if (Math.random() < vis) emit({ x: pts[j].x + rnd(-20, 20) * S(), y: pts[j].y + rnd(-20, 20) * S(), vx: rnd(-30, 30), vy: rnd(-50, 10), max: rnd(0.6, 1.4), size: rnd(3, 8) * S(), color: Math.random() < 0.5 ? '#ffffff' : glow, drag: 1 }); }
       }
-      // ojos
-      const h0 = st.h[0], h1 = st.h[Math.min(st.h.length - 1, 4)];
-      if (h0 && h1) {
-        const ax = h0.x - h1.x, ay = h0.y - h1.y, al = Math.hypot(ax, ay) || 1, nx = -ay / al, ny = ax / al, e = 16 * S();
-        for (const sg of [-1, 1]) { cx.globalAlpha = vis; cx.drawImage(sprite('#ffffff', true), h0.x + nx * e * sg + ax / al * 10 * S() - 9 * S(), h0.y + ny * e * sg + ay / al * 10 * S() - 9 * S(), 18 * S(), 18 * S()); }
-      }
-      cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
       tipGlow(tip, 50 * S() * fadeOut + 6, glow, 0.9); tipLight.intensity = 7 * fadeOut;
       break;
     }
