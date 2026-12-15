@@ -654,7 +654,9 @@ async function loadAlertModels() {
   if (wraith) { M.wraithSrc = wraith; }
   if (snake) { M.snake = normModel(snake, 1); M.snakeU = { uA: { value: 0 }, uB: { value: 0 } }; addDeform(M.snake, 3, M.snakeU); }
   if (potion) M.potion = normModel(potion, 1);
-  if (ball) M.ball = normModel(ball, 1);
+  if (ball) { M.ball = normModel(ball, 1);
+    const orbM = new THREE.MeshPhysicalMaterial({ color: 0xd8fff0, roughness: 0.04, metalness: 0, transmission: 0.85, thickness: 0.6, ior: 1.35, emissive: 0x2aff9a, emissiveIntensity: 0.35, transparent: true, envMapIntensity: 1.2 });
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.36, 48, 32), orbM); orb.position.y = 1.02; M.ball.add(orb); M.ball.userData.mats.push(orbM); M.orb = orb; }
   for (const k of ['hat', 'snake', 'potion', 'ball']) if (M[k]) { M[k].visible = false; scene.add(M[k]); }
   M.wraiths = [];
   if (M.wraithSrc) for (let i = 0; i < 4; i++) { const g = normModel(M.wraithSrc.clone(true), 1), u = { uA: { value: 0.9 }, uB: { value: 0 } }; addDeform(g, 2, u); g.visible = false; scene.add(g); M.wraiths.push(g); }
@@ -703,13 +705,13 @@ function fitName() {
 }
 function card(on, lab, name, sub, color, sub2) {
   const el = $('card'); if (!el) return;
-  if (on) {
+  if (on) { $('cSub').classList.remove('big');
     el.style.setProperty('--cc', color || '#38ff8a');
     $('cLab').textContent = lab || ''; $('cNm').textContent = name || ''; $('cSub').innerHTML = sub || ''; $('cSub2').textContent = sub2 || '';
     $('cSub2').style.display = sub2 ? '' : 'none'; fitName(); el.classList.add('on');
   } else el.classList.remove('on');
 }
-function cardSub(html, color) { const s = $('cSub'); if (!s) return; s.innerHTML = html; if (color) $('card').style.setProperty('--cc', color); s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); }
+function cardSub(html, color, big) { const s = $('cSub'); if (!s) return; s.innerHTML = html; if (color) $('card').style.setProperty('--cc', color); s.classList.toggle('big', !!big); s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); }
 function vignette(a, color = '0,0,0') { if (a <= 0) return; const g = cx.createRadialGradient(W / 2, H * 0.45, H * 0.25, W / 2, H * 0.45, H * 0.95); g.addColorStop(0, `rgba(${color},0)`); g.addColorStop(1, `rgba(${color},${a})`); cx.fillStyle = g; cx.fillRect(0, 0, W, H); }
 function bars(t, T) { if (fv('cine', 'yes') === 'no') return; const k = sm(seg(t, 0.05, 0.6)) * (1 - sm(seg(t, T - 0.8, T - 0.15))), bh = H * 0.075 * k; if (bh > 0.5) { ox.fillStyle = '#000'; ox.globalAlpha = 0.92; ox.fillRect(0, 0, W, bh); ox.fillRect(0, H - bh, W, bh); ox.globalAlpha = 1; } }
 function flash(color, a) { if (a <= 0) return; ox.globalCompositeOperation = 'lighter'; ox.fillStyle = hexA(color, a); ox.fillRect(0, 0, W, H); ox.globalCompositeOperation = 'source-over'; }
@@ -790,7 +792,7 @@ function runAlert(c, t, dt) {
       }
       // decisión
       if (t >= decide + 0.35 && !st.dec) { st.dec = 1; shake(false); burst(hx, hy - 20 * S(), 160, [hc, H0.c2, '#ffffff'], { max: 1000, size: 14, life: 1.8 });
-        cardSub(`¡<b>${H0.name}</b>!`, hc); }
+        cardSub(`¡<b>${H0.name}</b>!`, hc, true); }
       if (t > decide + 0.35) { const k = Math.exp(-(t - decide - 0.35) * 0.9) * out; godRays(hx, hy, H * 0.75, hc, 0.22 * k, t * 0.25);
         cx.globalCompositeOperation = 'lighter'; const gr = cx.createRadialGradient(hx, hy, 0, hx, hy, H * 0.7); gr.addColorStop(0, hexA(hc, 0.28 * k)); gr.addColorStop(1, 'rgba(0,0,0,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, W, H); cx.globalCompositeOperation = 'source-over';
         if (Math.random() < 0.5 * out) emit({ x: rnd(W * 0.25, W * 0.75), y: -10, vx: rnd(-20, 20), vy: rnd(120, 260) * S(), max: 3, size: rnd(3, 6) * S(), color: Math.random() < 0.5 ? hc : H0.c2, drag: 0.2, fl: 1 }); }
@@ -805,10 +807,10 @@ function runAlert(c, t, dt) {
       const gc = col('subGlow', '#38ff8a'), sg = M.sigil, sn = M.snake;
       vignette(0.45 * sm(seg(t, 0, 0.7)) * out, '0,10,4');
       // niebla esmeralda baja
-      if (Math.random() < 0.5 * out) emit({ x: rnd(W * 0.2, W * 0.8), y: H * rnd(0.6, 0.72), vx: rnd(-30, 30), vy: rnd(-12, -2), max: rnd(2, 3.5), size: rnd(50, 90) * S(), grow: 20 * S(), color: '#0e5a2c', hard: false, alpha: 0.35 });
+      if (Math.random() < 0.5 * out) emit({ x: rnd(W * 0.2, W * 0.8), y: H * rnd(0.55, 0.66), vx: rnd(-30, 30), vy: rnd(-12, -2), max: rnd(2, 3.5), size: rnd(50, 90) * S(), grow: 20 * S(), color: '#0b3d20', hard: false, add: false, alpha: 0.22 });
       // sello
       const sk = sm(seg(t, 0.3, 1.4)) * out;
-      if (sg) { sg.visible = sk > 0.01; const p = s2w(W * 0.5, H * 0.62, 0); sg.position.copy(p); const s = visH * 0.62 * (0.4 + 0.6 * sk); sg.scale.set(s, s, 1); sg.rotation.z = t * 0.35; sg.material.opacity = sk * (0.75 + 0.25 * Math.sin(t * 5)); sg.material.color.set(gc); }
+      if (sg) { sg.visible = sk > 0.01; const p = s2w(W * 0.5, H * 0.585, 0); sg.position.copy(p); const s = visH * 0.62 * (0.4 + 0.6 * sk); sg.scale.set(s, s, 1); sg.rotation.z = t * 0.35; sg.material.opacity = sk * (0.75 + 0.25 * Math.sin(t * 5)); sg.material.color.set(gc); }
       // varita traza el sello
       if (t > 0.4 && t < 2.4) {
         wandG.visible = !!wandMesh; const q = seg(t, 0.4, 2.4), a = q * Math.PI * 2.2;
@@ -818,7 +820,7 @@ function runAlert(c, t, dt) {
       } else if (t >= 2.4 && t < 3.0) { const q = seg(t, 2.4, 3.0); const { tip } = placeWand(lerp(0.72, 1.15, sm(q)), lerp(0.74, 1.25, sm(q)), 135, t); } else wandG.visible = false;
       // serpiente se alza
       const rise = sm(seg(t, 2.2, 3.6));
-      if (sn) { sn.visible = rise > 0; placeModel(sn, 0.5, lerp(0.85, 0.63, rise) + (t > T - 1.2 ? sm(seg(t, T - 1.2, T - 0.3)) * 0.4 : 0), 0.46 * num('snakeScale', 1), 0);
+      if (sn) { sn.visible = rise > 0; placeModel(sn, 0.5, lerp(0.82, 0.585, rise) + (t > T - 1.2 ? sm(seg(t, T - 1.2, T - 0.3)) * 0.4 : 0), 0.42 * num('snakeScale', 1), 0);
         sn.rotation.set(0.12, -0.6 + (1 - rise) * 3 + Math.sin(t * 0.7) * 0.25, 0); M.snakeU.uA.value = 0.6 * rise; setOpacity(sn, Math.min(rise * 1.4, 1) * out); }
       // ojos / aura
       if (t > 3.4) { const e = sm(seg(t, 3.4, 3.9)) * out; godRays(W * 0.5, H * 0.4, H * 0.6, gc, 0.18 * e, t * 0.2); }
@@ -843,7 +845,7 @@ function runAlert(c, t, dt) {
       cx.fillStyle = `rgba(8,16,30,${0.45 * cold})`; cx.fillRect(0, 0, W, H);
       if (cold > 0.01) edgeMask(iceTexture(), cold, 0.85, 0.5);
       vignette(0.5 * cold, '4,10,22');
-      if (Math.random() < 0.6 * cold) emit({ x: rnd(0, W), y: H * rnd(0.75, 0.95), vx: rnd(-40, 40), vy: rnd(-10, 0), max: rnd(2, 3.5), size: rnd(60, 110) * S(), grow: 20 * S(), color: '#a9c7e0', hard: false, alpha: 0.18 });
+      if (Math.random() < 0.6 * cold) emit({ x: rnd(0, W), y: H * rnd(0.78, 0.95), vx: rnd(-40, 40), vy: rnd(-10, 0), max: rnd(2, 3.5), size: rnd(60, 110) * S(), grow: 20 * S(), color: '#a9c7e0', hard: false, add: false, alpha: 0.14 });
       // espectros
       const n = Math.min(M.wraiths ? M.wraiths.length : 0, 3 + (num('raidWraiths', 3) > 3 ? 1 : 0));
       if (!st.w) st.w = [[-0.15, -0.1, 0.32, 0.42, -2], [1.15, -0.05, 0.66, 0.38, -3], [0.5, -0.35, 0.5, 0.3, -6], [-0.2, 0.6, 0.2, 0.55, -1]].slice(0, n);
@@ -857,12 +859,12 @@ function runAlert(c, t, dt) {
         g.rotation.set(0.1, (x < 0.5 ? 0.6 : -0.6) + Math.sin(t * 0.8 + i) * 0.2, Math.sin(t * 1.1 + i) * 0.05);
         setOpacity(g, sm(seg(t, 0.8 + i * 0.5, 1.8 + i * 0.5)) * (1 - flee) * 0.95);
         const sp = w2s(g.position.clone().add(new THREE.Vector3(0, 0.25 * visH, 0)));
-        if (Math.random() < 0.7 * (1 - flee) && q > 0) emit({ x: sp.x + rnd(-60, 60) * S(), y: sp.y + rnd(0, 140) * S(), vx: rnd(-30, 30), vy: rnd(10, 50), max: rnd(1, 2), size: rnd(20, 40) * S(), grow: 30 * S(), color: '#05070a', add: false, hard: false, alpha: 0.4 });
+        if (Math.random() < 0.7 * (1 - flee) && q > 0) emit({ x: sp.x + rnd(-60, 60) * S(), y: sp.y + rnd(0, 140) * S(), vx: rnd(-30, 30), vy: rnd(10, 50), max: rnd(0.8, 1.6), size: rnd(12, 24) * S(), grow: 18 * S(), color: '#05070a', add: false, hard: false, alpha: 0.2 });
       });
       // varita + patronus
       if (t > 4.8 && t < 9.5) {
         wandG.visible = !!wandMesh; const q = seg(t, 4.8, 5.6), out2 = sm(seg(t, 8.8, 9.5));
-        const { tip, dir } = placeWand(lerp(1.12, 0.8, sm(q)) + out2 * 0.35, lerp(1.2, 0.84, sm(q)) + out2 * 0.4, 140 + (t > 5.9 && t < 6.2 ? 15 : 0), t);
+        const { tip, dir } = placeWand(lerp(1.12, 0.86, sm(q)) + out2 * 0.35, lerp(1.2, 0.66, sm(q)) + out2 * 0.5, 140 + (t > 5.9 && t < 6.2 ? 15 : 0), t);
         tipGlow(tip, (20 + 40 * seg(t, 5.2, 6.2)) * S(), pg, 1); trail(tip, pg, 2);
         if (t > 6.1 && !st.cast) { st.cast = 1; st.o = { x: tip.x, y: tip.y }; burst(tip.x, tip.y, 200, ['#ffffff', pg], { max: 1000, size: 18, life: 1.8 }); flash(pg, 0.5); shake(false); }
         rim.color.set(pg); rim.intensity = 2.5 * seg(t, 5.2, 6.2);
@@ -893,6 +895,7 @@ function runAlert(c, t, dt) {
       if (t > 1.6 && !st.b) { st.b = 1; shake(false); flash(gc, 0.3);
         if (!isB) for (let i = 0; i < 70; i++) { const a = rnd(-Math.PI, 0), s2 = rnd(300, 900) * S(); emit({ coin: true, add: false, x: cxp, y: cyp, vx: Math.cos(a) * s2, vy: Math.sin(a) * s2, g: 1300 * S(), drag: 0.5, max: rnd(1.4, 2.2), size: rnd(9, 15) * S(), rot: rnd(0, 6), spin: rnd(6, 14) }); }
         else burst(cxp, cyp, 140, [gc, '#ffffff', '#c9a0ff', '#7dfff0'], { max: 1100, size: 12, life: 1.6 }); }
+      if (isB && M.orb) { const op = w2s(M.orb.getWorldPosition(new THREE.Vector3())); tipGlow(op, (70 + 12 * Math.sin(t * 4)) * S(), gc, 0.55 * rise * out); tipGlow(op, 26 * S(), '#ffffff', 0.5 * rise * out); }
       if (isB && Math.random() < 0.6 * out) { const a = rnd(0, 6.28), r = rnd(90, 160) * S(); emit({ x: cxp + Math.cos(a) * r, y: cyp + Math.sin(a) * r, vx: -Math.sin(a) * 120, vy: Math.cos(a) * 120, max: 0.8, size: rnd(3, 7) * S(), color: Math.random() < 0.5 ? gc : '#c9a0ff', drag: 0.5 }); }
       tipLight.position.set(0, 0.3, 3); tipLight.color.set(gc); tipLight.intensity = 8 * rise * out;
       if (t > 1.7 && !st.card) { st.card = 1;
