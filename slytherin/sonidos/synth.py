@@ -375,6 +375,25 @@ def bitscine():
     place(x, shimmer(3, 80, 4000, 11000, 0.16, rise=True), b)
     return finish('alerta_bits_cine', x)
 
+
+def subhechizo():
+    x = buf(10.5)
+    place(x, whoosh(0.8, 300, 1500, 0.35), 0.3)
+    place(x, sweep(0.8, 120, 900, 0.3, 'saw') * np.linspace(0, 1, int(0.8 * SR)) ** 2, 0.9)   # carga
+    for i in range(8): nn = int(0.05 * SR); place(x, hp(rng.standard_normal(nn), 3000) * env_ad(nn, 0.001, 0.015), 1.0 + rng.uniform(0, 0.7), 0.5)  # arcos
+    c = 1.7
+    place(x, hp(rng.standard_normal(int(0.25 * SR)), 1200) * env_ad(int(0.25 * SR), 0.001, 0.06) * 1.4, c)
+    place(x, sweep(0.7, 80, 38, 1.0) * env_ad(int(0.7 * SR), 0.004, 0.3), c)
+    d = 1.5; t = T(d); beam = (hp(rng.standard_normal(len(t)), 1800) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 31 * t))) * 0.35 + np.sin(2 * np.pi * np.cumsum(330 + 220 * t / d) / SR) * 0.25) * np.minimum(1, t / 0.05) * np.minimum(1, (d - t) / 0.25)
+    place(x, beam, c)                                   # el rayo escribiendo
+    for i in range(12): place(x, bell(note(rng.choice([79, 83, 86, 91, 95])), 0.6, 0.3, 0.6), c + 0.08 + i * 0.12)
+    r = c + 1.5
+    for i, m in enumerate([55, 62, 67, 71, 74, 79, 83, 86]): place(x, bell(note(m), 3.2, 0.5), r + i * 0.04)
+    place(x, pad([note(43), note(50), note(55), note(59), note(62)], 5.0, 0.6, att=0.05, rel=2.5), r)
+    place(x, shimmer(4, 90, 3000, 11000, 0.15), r)
+    place(x, shimmer(1.2, 40, 4000, 12000, 0.14, rise=True), 9.0)   # se deshace en chispas
+    return finish('alerta_sub_hechizo', x)
+
 if __name__ == '__main__':
     import sys
     sel = sys.argv[1:] or ['lumos','nox','leviosa','incendio','expelliarmus','patronus','follow','sub','tip','bits','raid','protego','accio','petrificus','bombarda','serpensortia','riddikulus','avada']
